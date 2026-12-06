@@ -1,0 +1,7 @@
+.git
+.idea
+.vscode
+.env
+*.pem
+**/target
+online-courses-platform-starter.zip
