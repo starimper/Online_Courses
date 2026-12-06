@@ -68,6 +68,10 @@ springdoc:
         url: /catalog/v3/api-docs
       - name: Payment
         url: /payment/v3/api-docs
+app:
+  cors:
+    allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:3000}
+
 management:
   endpoints:
     web:
