@@ -14,9 +14,9 @@ sequenceDiagram
     Gateway->>Enrollment: validate JWT and forward request
     Enrollment->>Catalog: GET published course (correlation id)
     Catalog-->>Enrollment: title, price, teacher id
-    Enrollment->>Enrollment: validate ownership/state; save PENDING + snapshot
+    Enrollment->>Enrollment: save PENDING + snapshot + outbox event atomically
     Enrollment-->>Student: 201 PENDING + Location
-    Enrollment->>Kafka: EnrollmentRequested (key enrollmentId)
+    Enrollment->>Kafka: outbox relay publishes EnrollmentRequested (key enrollmentId)
     Kafka->>Catalog: reserve seat atomically
     Catalog->>Kafka: SeatReserved
     Kafka->>Payment: receive intent + seat fact (either order)
@@ -41,6 +41,6 @@ The HTTP response is created after the PENDING enrollment is accepted. Payment i
 
 ## Ordering, duplicates, and concurrency
 
-`EnrollmentRequested` and `EnrollmentCancelled` share a topic and key, preserving order for one enrollment. Events crossing topics can arrive in either order. Payment may create its single row from whichever relevant fact arrives first and charges only after intent and seat are both known. A cancellation prevents a late seat fact from triggering a charge. Seat release is conditional on an existing RESERVED row and is idempotent. Enrollment ignores transitions that no longer fit and records/logs the handling decision. Optimistic versions prevent lost updates; Catalog's atomic capacity update prevents two requests taking the last seat.
+`EnrollmentRequested` and `EnrollmentCancelled` share a topic and key, preserving order for one enrollment. The outbox relay only claims the earliest unpublished message for a key, even when multiple service instances publish concurrently. Events crossing topics can arrive in either order. Payment may create its single row from whichever relevant fact arrives first and charges only after intent and seat are both known. A cancellation prevents a late seat fact from triggering a charge. Seat release is conditional on an existing RESERVED row and is idempotent. Enrollment ignores transitions that no longer fit, persists each consumed event id in the same transaction as its state change, and records/logs the handling decision. Pending enrollments older than five minutes are cancelled and emit the same cancellation event as a student cancellation, with reason `EXPIRED_PENDING`. Optimistic versions prevent lost updates; Catalog's atomic capacity update prevents two requests taking the last seat.
 
-The checkpoint places the transactional outbox, processed-event table, scheduled timeout repair, and other related improvements in the bonus plan. Keep required event flow reliable with the agreed retry/DLT configuration and state rules first; the team should explicitly decide and document whether to add each bonus.
+The Enrollment owner implemented the transactional outbox, processed-event table, and scheduled timeout repair from the bonus plan. The Catalog and Payment owners must accept both documented cancellation reasons and keep their own consumers idempotent; this changes the shared event contract and needs their review before merge.
