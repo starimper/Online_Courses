@@ -2,3 +2,5 @@ spring:
   config:
     activate:
       on-profile: dev
+catalog:
+  base-url: http://localhost:8083

@@ -29,6 +29,8 @@ Domain rules include unique username/email, password length ≥8 before BCrypt, 
 
 Enrollment makes `GET /api/v1/courses/{id}` on Catalog before creating the PENDING row. It snapshots course title, price, and teacher id. One active enrollment per student/course; legal transitions only; history records every transition; `@Version` on the aggregate. Owners cancel their own records; ADMIN uses refund flow instead of directly cancelling.
 
+The Catalog response used by Enrollment contains `id`, `teacherId`, `title`, and nonnegative `price`; its response may include `currency`. The project currently treats prices without an explicit currency as KZT. A 404 means the course is not available; a 409 is surfaced as a conflict and neither response contributes to the circuit-breaker failure rate.
+
 ## Catalog service (C)
 
 | Method / route | Access | Contract intent |
@@ -70,6 +72,22 @@ Common envelope fields: `eventId`, `type`, `version`, `occurredAt`, `enrollmentI
 | `PaymentCompleted` | Payment / `payment.events` | Enrollment transitions PENDING → CONFIRMED |
 | `PaymentFailed` | Payment / `payment.events` | Enrollment is cancelled; Catalog releases the seat |
 | `PaymentRefunded` | Payment / `payment.events` | Enrollment is cancelled with refund reason; Catalog releases seat |
+
+### Version 1 payload fields
+
+All events use the shared `EventEnvelope` and are keyed by the string form of `enrollmentId`. Payloads are plain records; they never contain JPA entities or card data. Course prices use KZT for this project. Enrollment copies the Catalog title, teacher id, and price into its own record before publishing the payment intent.
+
+| Type | Payload |
+|---|---|
+| `EnrollmentRequested` | `studentId`, `courseId`, `courseTitle`, `teacherId`, `amount`, `currency`, `paymentMethod` |
+| `EnrollmentCancelled` | `studentId`, `courseId`, `reason` (`STUDENT_CANCELLED` or `EXPIRED_PENDING` for the five-minute stale-pending timeout) |
+| `SeatReserved` | `courseId`, `teacherId` |
+| `SeatRejected` | `courseId`, `reason` |
+| `PaymentCompleted` | `paymentId`, `amount`, `currency` |
+| `PaymentFailed` | `paymentId`, `failureCode` |
+| `PaymentRefunded` | `paymentId`, `reason` |
+
+Consumers ignore and log a known event that cannot transition the current aggregate state. Unknown event types or unsupported envelope versions are malformed and go directly to the topic's `.DLT`. Retriable processing failures are tried three times with a one-second fixed delay, then sent to the same-partition DLT.
 
 Topics and DLTs: `enrollment.events` / `.DLT`, `catalog.events` / `.DLT`, `payment.events` / `.DLT`. All three services consume their relevant topics in their own consumer groups. Create topics explicitly, three partitions and replication factor one, with matching DLT partitions. Producer uses acks=all/idempotence and bounded block time. Consumer retry policy is three attempts, one-second fixed backoff; malformed payloads go straight to DLT. Do not assume order across topics; make reservation/release and state transitions safe when facts arrive late or more than once.
 

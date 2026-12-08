@@ -16,10 +16,11 @@ Use choreography through three Kafka topics: `enrollment.events`, `catalog.event
 
 - Service ownership remains local and no service writes another database.
 - Payment must join intent and seat facts in either arrival order; cross-topic order is not guaranteed.
-- Consumers need safe handling for late or duplicate facts, bounded retries, and DLTs.
+- Consumers need safe handling for late or duplicate facts, bounded retries, and DLTs. Enrollment stores consumed event IDs in the same transaction as state changes.
 - Correlation id and enrollment id must travel through REST and events.
 - The team must test success, decline, no-seat, cancellation/refund, and malformed-event scenarios.
-- Transactional outbox and processed-event tables are listed as bonuses in the project plan; decide separately whether time permits.
+- Enrollment uses a transactional outbox so accepted state changes cannot lose their events if Kafka is unavailable. The relay preserves per-enrollment message order; delivery remains at least once, so consumers still need idempotency.
+- Enrollment expires pending records after five minutes and emits `EnrollmentCancelled` with `EXPIRED_PENDING`; Catalog and Payment must handle this reason as a normal cancellation.
 
 ## Alternatives considered
 

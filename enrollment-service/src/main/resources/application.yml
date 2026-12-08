@@ -3,22 +3,54 @@ server:
 spring:
   application:
     name: enrollment-service
+  task:
+    scheduling:
+      pool:
+        size: 2
   profiles:
     default: dev
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/enrollment_db}
-    username: ${DB_USERNAME:enrollment_app}
+    username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD}
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
   flyway:
     enabled: true
   jackson:
     time-zone: UTC
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    admin:
+      auto-create: true
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+        max.block.ms: 1000
+    consumer:
+      group-id: enrollment-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
+app:
+  enrollment:
+    expiry-scan-interval-ms: ${ENROLLMENT_EXPIRY_SCAN_INTERVAL_MS:60000}
+    outbox-poll-interval-ms: ${ENROLLMENT_OUTBOX_POLL_INTERVAL_MS:1000}
+  kafka:
+    catalog-topic: catalog.events
+    payment-topic: payment.events
 management:
   endpoints:
     web:
@@ -29,6 +61,11 @@ management:
       probes:
         enabled: true
       show-details: never
+      group:
+        readiness:
+          include: readinessState,db,kafka
+catalog:
+  base-url: ${CATALOG_BASE_URL:http://catalog-service:8083}
 
 logging:
   structured:
