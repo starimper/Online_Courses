@@ -67,11 +67,12 @@ public class CatalogKafkaConsumer {
     }
 
     private EventTypes parseEventType(String typeName) {
-        try {
-            return EventTypes.valueOf(typeName);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Unknown event type: " + typeName, e);
+        for (EventTypes candidate : EventTypes.values()) {
+            if (candidate.wireName().equals(typeName) || candidate.name().equals(typeName)) {
+                return candidate;
+            }
         }
+        throw new IllegalArgumentException("Unknown event type: " + typeName);
     }
 
     private String requireText(JsonNode node, String field) {
