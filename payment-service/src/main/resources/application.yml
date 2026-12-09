@@ -1,5 +1,6 @@
 server:
   port: ${SERVER_PORT:8084}
+
 spring:
   application:
     name: payment-service
@@ -34,6 +35,9 @@ spring:
       properties:
         spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
         spring.deserializer.value.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
+
 management:
   endpoints:
     web:
@@ -52,3 +56,15 @@ logging:
   structured:
     format:
       console: logstash
+
+payment:
+  provider: ${PAYMENT_PROVIDER:stub}
+  max-attempts: ${PAYMENT_MAX_ATTEMPTS:2}
+  simulated:
+    max-latency-ms: 800
+    error-rate: 0.1
+  kafka:
+    partitions: 3
+    replicas: 1
+    retry-backoff-ms: 1000
+    retry-max-attempts: 3
