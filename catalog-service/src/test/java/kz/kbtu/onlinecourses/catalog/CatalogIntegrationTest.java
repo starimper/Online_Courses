@@ -134,9 +134,10 @@ class CatalogIntegrationTest {
     void kafkaEnrollmentRequestedProducesSeatReservedAndMalformedGoesToDlt() throws Exception {
         UUID enrollmentId = UUID.randomUUID();
         UUID correlationId = UUID.randomUUID();
+        UUID expectedTeacherId = UUID.fromString("22222222-2222-2222-2222-222222222201");
         EventEnvelope<Map<String, Object>> requestEvent = new EventEnvelope<>(
                 UUID.randomUUID(),
-                EventTypes.ENROLLMENT_REQUESTED.name(),
+                EventTypes.ENROLLMENT_REQUESTED.wireName(),
                 1,
                 Instant.now(),
                 enrollmentId,
@@ -154,8 +155,10 @@ class CatalogIntegrationTest {
 
             JsonNode reservedEvent = pollForEnrollmentEvent(catalogConsumer, enrollmentId, Duration.ofSeconds(15));
             assertThat(reservedEvent).isNotNull();
-            assertThat(reservedEvent.path("type").asText()).isEqualTo(EventTypes.SEAT_RESERVED.name());
+            assertThat(reservedEvent.path("type").asText()).isEqualTo(EventTypes.SEAT_RESERVED.wireName());
             assertThat(reservedEvent.path("correlationId").asText()).isEqualTo(correlationId.toString());
+            assertThat(reservedEvent.path("payload").path("courseId").asText()).isEqualTo(SEED_COURSE_MAIN.toString());
+            assertThat(reservedEvent.path("payload").path("teacherId").asText()).isEqualTo(expectedTeacherId.toString());
 
             // Send malformed payload and verify it lands in enrollment.events.DLT
             String poisonKey = UUID.randomUUID().toString();
