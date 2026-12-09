@@ -45,8 +45,6 @@ services:
     build:
       context: .
       dockerfile: identity-service/Dockerfile
-    ports:
-      - "8081:8081"
     environment:
       SPRING_PROFILES_ACTIVE: docker
       DB_URL: jdbc:postgresql://postgres:5432/identity_db
