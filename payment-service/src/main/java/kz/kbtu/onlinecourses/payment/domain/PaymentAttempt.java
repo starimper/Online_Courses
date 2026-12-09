@@ -6,7 +6,7 @@ import java.util.UUID;
 public record PaymentAttempt(
         UUID id,
         int attemptNo,
-        AttemptOutcome attemptOutcome,
+        AttemptOutcome outcome,
         String errorCode,
         Instant createdAt
 ) {}
