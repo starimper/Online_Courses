@@ -52,3 +52,10 @@ logging:
   structured:
     format:
       console: logstash
+
+payment:
+  provider: ${PAYMENT_PROVIDER:stub}
+  max-attempts: ${PAYMENT_MAX_ATTEMPTS:2}
+  simulated:
+    max-latency-ms: 800
+    error-rate: 0.1
