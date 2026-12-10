@@ -36,6 +36,8 @@ spring:
         spring.deserializer.value.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
 
 app:
+  jwt:
+    issuer: online-courses-identity
   catalog:
     gateway-base-url: ${GATEWAY_BASE_URL:http://localhost:8080}
     kafka-partitions: 3
