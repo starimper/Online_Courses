@@ -36,7 +36,6 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.io.IOException;
 import java.net.InetSocketAddress;
-import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,6 +45,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GatewaySecurityAndCorrelationTest {
 
     private static final String TEST_SECRET = "01234567890123456789012345678901";
+    private static final String HS384_SECRET = "012345678901234567890123456789012345678901234567";
     private static final String ISSUER = "online-courses-identity";
     private static final MockDownstream MOCK_DOWNSTREAM = MockDownstream.start();
 
@@ -255,7 +255,7 @@ class GatewaySecurityAndCorrelationTest {
         webTestClient.get()
                 .uri("/api/v1/enrollments/my")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + signedToken(
-                        TEST_SECRET, ISSUER, JWSAlgorithm.HS384,
+                        HS384_SECRET, ISSUER, JWSAlgorithm.HS384,
                         Instant.now().plusSeconds(300), List.of("STUDENT")))
                 .exchange()
                 .expectStatus().isUnauthorized();
@@ -439,21 +439,11 @@ class GatewaySecurityAndCorrelationTest {
                 claimsBuilder.notBeforeTime(Date.from(notBefore));
             }
             JWTClaimsSet claims = claimsBuilder.build();
-            if (JWSAlgorithm.HS384.equals(algorithm)) {
-                String header = "{\"alg\":\"HS384\",\"typ\":\"JWT\"}";
-                return base64Url(header)
-                        + "."
-                        + base64Url(new com.fasterxml.jackson.databind.ObjectMapper()
-                                .writeValueAsString(claims.toJSONObject()))
-                        + ".AA";
-            }
             SignedJWT signedJWT = new SignedJWT(new JWSHeader(algorithm), claims);
             signedJWT.sign(new MACSigner(secret.getBytes(StandardCharsets.UTF_8)));
             return signedJWT.serialize();
         } catch (JOSEException exception) {
             throw new IllegalStateException("Failed to create test JWT", exception);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException exception) {
-            throw new IllegalStateException("Failed to serialize test JWT claims", exception);
         }
     }
 
@@ -490,11 +480,6 @@ class GatewaySecurityAndCorrelationTest {
                 .expiresAt(Instant.now().plusSeconds(300))
                 .claim("roles", roles)
                 .build();
-    }
-
-    private String base64Url(String value) {
-        return Base64.getUrlEncoder().withoutPadding()
-                .encodeToString(value.getBytes(StandardCharsets.UTF_8));
     }
 
     private void assertInvalidSecurityContext(String... properties) {

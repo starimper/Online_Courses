@@ -140,6 +140,18 @@ class SharedJwtSecurityAutoConfigurationTest {
     }
 
     @Test
+    void rejectsTokenWithoutIssuedAt() throws Exception {
+        String tokenWithoutIssuedAt = token(
+                SECRET, JWSAlgorithm.HS256, ISSUER, Instant.now().plusSeconds(300),
+                null, List.of("STUDENT")
+        );
+
+        contextRunner.run(context -> assertThatThrownBy(
+                () -> context.getBean(JwtDecoder.class).decode(tokenWithoutIssuedAt)
+        ).isInstanceOf(JwtException.class));
+    }
+
+    @Test
     void rejectsTokenWithFutureIssuedAt() throws Exception {
         String futureIssuedToken = token(
                 SECRET, JWSAlgorithm.HS256, ISSUER, Instant.now().plusSeconds(300),
@@ -221,8 +233,10 @@ class SharedJwtSecurityAutoConfigurationTest {
                 .issuer(issuer)
                 .subject(UUID.randomUUID().toString())
                 .claim("username", "jwt-test-user")
-                .claim("roles", roles)
-                .issueTime(Date.from(issuedAt));
+                .claim("roles", roles);
+        if (issuedAt != null) {
+            claims.issueTime(Date.from(issuedAt));
+        }
         if (expiresAt != null) {
             claims.expirationTime(Date.from(expiresAt));
         }
