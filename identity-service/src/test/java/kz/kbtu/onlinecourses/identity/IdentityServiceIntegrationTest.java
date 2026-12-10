@@ -44,6 +44,7 @@ class IdentityServiceIntegrationTest {
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
+        registry.add("JWT_SECRET", () -> TEST_JWT_SECRET);
         registry.add("app.jwt.secret", () -> TEST_JWT_SECRET);
     }
 
