@@ -5,6 +5,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.UUID;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -87,7 +88,8 @@ public class SecurityConfig {
                 .build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer(jwtProperties.issuer()),
-                requiredIdentityTimeClaims()
+                requiredIdentityTimeClaims(),
+                requiredIdentityClaims()
         ));
         return decoder;
     }
@@ -102,6 +104,28 @@ public class SecurityConfig {
             }
             if (jwt.getIssuedAt().isAfter(Instant.now().plusSeconds(60))) {
                 return invalidToken("JWT issued-at claim must not be in the future");
+            }
+            return OAuth2TokenValidatorResult.success();
+        };
+    }
+
+    private OAuth2TokenValidator<Jwt> requiredIdentityClaims() {
+        return jwt -> {
+            String subject = jwt.getSubject();
+            if (subject == null || subject.isBlank()) {
+                return invalidToken("JWT subject is required");
+            }
+            try {
+                if (!UUID.fromString(subject).toString().equalsIgnoreCase(subject)) {
+                    return invalidToken("JWT subject must be a UUID");
+                }
+            } catch (IllegalArgumentException exception) {
+                return invalidToken("JWT subject must be a UUID");
+            }
+
+            Object username = jwt.getClaims().get("username");
+            if (!(username instanceof String value) || value.isBlank()) {
+                return invalidToken("JWT username claim is required");
             }
             return OAuth2TokenValidatorResult.success();
         };
