@@ -38,6 +38,10 @@ spring:
     listener:
       ack-mode: record
 
+app:
+  jwt:
+    issuer: online-courses-identity
+
 management:
   endpoints:
     web:
