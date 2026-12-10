@@ -1,13 +1,12 @@
 package kz.kbtu.onlinecourses.payment.infra.persistence;
 
 import kz.kbtu.onlinecourses.payment.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Component
@@ -64,7 +63,6 @@ public class PaymentPersistenceAdapter implements PaymentRepository {
         }
     }
 
-
     private Payment toDomain(PaymentEntity e) {
         Money money = e.getAmount() == null ? null : new Money(e.getAmount(), e.getCurrency());
         return Payment.restore(
@@ -75,5 +73,23 @@ public class PaymentPersistenceAdapter implements PaymentRepository {
                         .map(a -> new PaymentAttempt(a.getId(), a.getAttemptNo(), a.getOutcome(),
                                 a.getErrorCode(), a.getCreatedAt()))
                         .toList());
+    }
+
+    @Override
+    public Page<Payment> findByStudentId(UUID studentId, Pageable pageable) {
+        return jpa.findByStudentId(studentId, pageable).map(this::toSummary);
+    }
+
+    @Override
+    public Page<Payment> search(PaymentFilter filter, Pageable pageable) {
+        return jpa.findAll(PaymentSpecifications.matches(filter), pageable).map(this::toSummary);
+    }
+
+    private Payment toSummary(PaymentEntity e) {
+        Money money = e.getAmount() == null ? null : new Money(e.getAmount(), e.getCurrency());
+        return Payment.restore(
+                e.getId(), e.getEnrollmentId(), e.getStudentId(), money, e.getPaymentMethod(),
+                e.getStatus(), e.isIntentReceived(), e.isSeatReserved(), e.getRefundReason(),
+                e.getVersion(), e.getCreatedAt(), List.of());
     }
 }
