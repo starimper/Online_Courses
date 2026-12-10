@@ -251,6 +251,24 @@ class GatewaySecurityAndCorrelationTest {
     }
 
     @Test
+    void invalidUuidSubjectsAreRejected() {
+        for (String subject : List.of(" ", "not-a-uuid")) {
+            expectUnauthorized(signedTokenWithIdentityClaims(subject, true, "gateway-test", true));
+        }
+        expectUnauthorized(signedTokenWithIdentityClaims(null, false, "gateway-test", true));
+    }
+
+    @Test
+    void missingBlankAndMalformedUsernameClaimsAreRejected() {
+        expectUnauthorized(signedTokenWithIdentityClaims(
+                UUID.randomUUID().toString(), true, null, false));
+        expectUnauthorized(signedTokenWithIdentityClaims(
+                UUID.randomUUID().toString(), true, " ", true));
+        expectUnauthorized(signedTokenWithIdentityClaims(
+                UUID.randomUUID().toString(), true, 17, true));
+    }
+
+    @Test
     void unsupportedSigningAlgorithmIsRejected() {
         webTestClient.get()
                 .uri("/api/v1/enrollments/my")
@@ -421,11 +439,45 @@ class GatewaySecurityAndCorrelationTest {
             Object roles,
             boolean includeRoles
     ) {
+        return signedTokenWithIdentityClaims(secret, issuer, algorithm, expiration, issuedAt,
+                notBefore, roles, includeRoles, UUID.randomUUID().toString(), true,
+                "gateway-test", true);
+    }
+
+    private String signedTokenWithIdentityClaims(
+            String subject,
+            boolean includeSubject,
+            Object username,
+            boolean includeUsername
+    ) {
+        return signedTokenWithIdentityClaims(TEST_SECRET, ISSUER, JWSAlgorithm.HS256,
+                Instant.now().plusSeconds(300), Instant.now(), null, List.of("STUDENT"), true,
+                subject, includeSubject, username, includeUsername);
+    }
+
+    private String signedTokenWithIdentityClaims(
+            String secret,
+            String issuer,
+            JWSAlgorithm algorithm,
+            Instant expiration,
+            Instant issuedAt,
+            Instant notBefore,
+            Object roles,
+            boolean includeRoles,
+            String subject,
+            boolean includeSubject,
+            Object username,
+            boolean includeUsername
+    ) {
         try {
             JWTClaimsSet.Builder claimsBuilder = new JWTClaimsSet.Builder()
-                    .issuer(issuer)
-                    .subject(UUID.randomUUID().toString())
-                    .claim("username", "gateway-test");
+                    .issuer(issuer);
+            if (includeSubject) {
+                claimsBuilder.claim("sub", subject);
+            }
+            if (includeUsername) {
+                claimsBuilder.claim("username", username);
+            }
             if (includeRoles) {
                 claimsBuilder.claim("roles", roles);
             }
