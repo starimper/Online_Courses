@@ -69,6 +69,9 @@ springdoc:
       - name: Payment
         url: /payment/v3/api-docs
 app:
+  jwt:
+    secret: ${JWT_SECRET}
+    issuer: online-courses-identity
   cors:
     allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:3000}
 
