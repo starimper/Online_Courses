@@ -13,6 +13,10 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.security.oauth2.jwt.JwtValidationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -152,6 +156,51 @@ class SharedJwtSecurityAutoConfigurationTest {
     }
 
     @Test
+    void rejectsTokenWithoutSubject() throws Exception {
+        assertInvalidSubject(tokenWithSubject(null, false));
+    }
+
+    @Test
+    void rejectsTokenWithNullSubject() throws Exception {
+        assertInvalidSubject(tokenWithSubject(null, true));
+    }
+
+    @Test
+    void rejectsTokenWithBlankSubject() throws Exception {
+        assertInvalidSubject(tokenWithSubject(" ", true));
+    }
+
+    @Test
+    void rejectsTokenWithMalformedUuidSubject() throws Exception {
+        assertInvalidSubject(tokenWithSubject("not-a-uuid", true));
+    }
+
+    @Test
+    void acceptsTokenWithUuidSubject() throws Exception {
+        UUID subject = UUID.fromString("548f0a8c-82f5-4e16-a1cd-7b6dc97d2210");
+        String validToken = tokenWithSubject(subject.toString(), true);
+
+        contextRunner.run(context -> assertThat(context.getBean(JwtDecoder.class)
+                        .decode(validToken).getSubject())
+                .isEqualTo(subject.toString()));
+    }
+
+    @Test
+    void rejectsTokenWithoutUsername() throws Exception {
+        assertInvalidUsername(tokenWithUsername(null, false));
+    }
+
+    @Test
+    void rejectsTokenWithBlankUsername() throws Exception {
+        assertInvalidUsername(tokenWithUsername(" ", true));
+    }
+
+    @Test
+    void rejectsTokenWithNonStringUsername() throws Exception {
+        assertInvalidUsername(tokenWithUsername(17, true));
+    }
+
+    @Test
     void rejectsTokenWithFutureIssuedAt() throws Exception {
         String futureIssuedToken = token(
                 SECRET, JWSAlgorithm.HS256, ISSUER, Instant.now().plusSeconds(300),
@@ -173,6 +222,38 @@ class SharedJwtSecurityAutoConfigurationTest {
         contextRunner.run(context -> assertThatThrownBy(
                 () -> context.getBean(JwtDecoder.class).decode(notYetValidToken)
         ).isInstanceOf(JwtException.class));
+    }
+
+    @Test
+    void sharedAuthenticationConverterRejectsUnsupportedRolesAsInvalidAuthentication() {
+        contextRunner.run(context -> {
+            Jwt jwt = Jwt.withTokenValue("test")
+                    .header("alg", "HS256")
+                    .subject(UUID.randomUUID().toString())
+                    .issuedAt(Instant.now())
+                    .expiresAt(Instant.now().plusSeconds(300))
+                    .claim("roles", List.of("SUPERUSER"))
+                    .build();
+
+            assertThatThrownBy(() -> context.getBean(JwtAuthenticationConverter.class).convert(jwt))
+                    .isInstanceOf(OAuth2AuthenticationException.class);
+        });
+    }
+
+    @Test
+    void sharedAuthenticationConverterRejectsMissingEmptyAndMalformedRoles() {
+        Jwt missingRoles = jwtWithoutRoles();
+        Jwt emptyRoles = jwtWithRoles(List.of());
+        Jwt nonArrayRoles = jwtWithRoles("STUDENT");
+        Jwt nonStringRole = jwtWithRoles(List.of("STUDENT", 17));
+
+        contextRunner.run(context -> {
+            JwtAuthenticationConverter converter = context.getBean(JwtAuthenticationConverter.class);
+            for (Jwt jwt : List.of(missingRoles, emptyRoles, nonArrayRoles, nonStringRole)) {
+                assertThatThrownBy(() -> converter.convert(jwt))
+                        .isInstanceOf(OAuth2AuthenticationException.class);
+            }
+        });
     }
 
     @Test
@@ -247,5 +328,73 @@ class SharedJwtSecurityAutoConfigurationTest {
         SignedJWT signedJwt = new SignedJWT(new JWSHeader(algorithm), claims.build());
         signedJwt.sign(new MACSigner(secret.getBytes(StandardCharsets.UTF_8)));
         return signedJwt.serialize();
+    }
+
+    private String tokenWithSubject(String subject, boolean includeSubject) throws Exception {
+        return tokenWithIdentityClaims(subject, includeSubject, "jwt-test-user", true);
+    }
+
+    private String tokenWithUsername(Object username, boolean includeUsername) throws Exception {
+        return tokenWithIdentityClaims(UUID.randomUUID().toString(), true, username, includeUsername);
+    }
+
+    private String tokenWithIdentityClaims(
+            Object subject,
+            boolean includeSubject,
+            Object username,
+            boolean includeUsername
+    ) throws Exception {
+        JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
+                .issuer(ISSUER)
+                .claim("roles", List.of("STUDENT"))
+                .issueTime(Date.from(Instant.now()))
+                .expirationTime(Date.from(Instant.now().plusSeconds(300)));
+        if (includeSubject) {
+            claims.claim("sub", subject);
+        }
+        if (includeUsername) {
+            claims.claim("username", username);
+        }
+
+        SignedJWT signedJwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims.build());
+        signedJwt.sign(new MACSigner(SECRET.getBytes(StandardCharsets.UTF_8)));
+        return signedJwt.serialize();
+    }
+
+    private void assertInvalidSubject(String token) {
+        contextRunner.run(context -> assertThatThrownBy(
+                () -> context.getBean(JwtDecoder.class).decode(token)
+        ).isInstanceOfSatisfying(JwtValidationException.class, exception ->
+                assertThat(exception.getErrors())
+                        .extracting(OAuth2Error::getErrorCode)
+                        .contains("invalid_token")));
+    }
+
+    private void assertInvalidUsername(String token) {
+        contextRunner.run(context -> assertThatThrownBy(
+        () -> context.getBean(JwtDecoder.class).decode(token)
+        ).isInstanceOfSatisfying(JwtValidationException.class, exception ->
+        assertThat(exception.getErrors())
+                .extracting(OAuth2Error::getErrorCode)
+                .contains("invalid_token")));
+    }
+
+    private Jwt jwtWithRoles(Object roles) {
+        return Jwt.withTokenValue("test")
+                .header("alg", "HS256")
+                .subject(UUID.randomUUID().toString())
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(300))
+                .claim("roles", roles)
+                .build();
+    }
+
+    private Jwt jwtWithoutRoles() {
+        return Jwt.withTokenValue("test")
+                .header("alg", "HS256")
+                .subject(UUID.randomUUID().toString())
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(300))
+                .build();
     }
 }
