@@ -58,6 +58,7 @@ logging:
       console: logstash
 
 payment:
+  gateway-base-url: ${GATEWAY_BASE_URL:http://localhost:8080}
   provider: ${PAYMENT_PROVIDER:stub}
   max-attempts: ${PAYMENT_MAX_ATTEMPTS:2}
   simulated:
