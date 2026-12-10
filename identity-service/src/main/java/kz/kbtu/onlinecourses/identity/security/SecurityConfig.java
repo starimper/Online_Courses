@@ -1,8 +1,10 @@
 package kz.kbtu.onlinecourses.identity.security;
 
+import kz.kbtu.onlinecourses.common.web.security.IdentityJwtAuthoritiesConverter;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,9 +12,15 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -22,14 +30,10 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableMethodSecurity
 public class SecurityConfig {
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
-        authoritiesConverter.setAuthoritiesClaimName("roles");
-        authoritiesConverter.setAuthorityPrefix("ROLE_");
-
-        JwtAuthenticationConverter authenticationConverter = new JwtAuthenticationConverter();
-        authenticationConverter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
-
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            JwtAuthenticationConverter authenticationConverter
+    ) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session
@@ -57,6 +61,23 @@ public class SecurityConfig {
     }
 
     @Bean
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
+        JwtAuthenticationConverter authenticationConverter = new JwtAuthenticationConverter();
+        IdentityJwtAuthoritiesConverter rolesConverter = new IdentityJwtAuthoritiesConverter();
+        authenticationConverter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            try {
+                return rolesConverter.convert(jwt);
+            } catch (JwtException exception) {
+                throw new OAuth2AuthenticationException(
+                        new OAuth2Error("invalid_token", "JWT roles claim is invalid", null),
+                        exception
+                );
+            }
+        });
+        return authenticationConverter;
+    }
+
+    @Bean
     public JwtDecoder jwtDecoder(JwtProperties jwtProperties) {
         byte[] secretBytes = jwtProperties.secret().getBytes(StandardCharsets.UTF_8);
         SecretKey secretKey = new SecretKeySpec(secretBytes, "HmacSHA256");
@@ -64,7 +85,31 @@ public class SecurityConfig {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(jwtProperties.issuer()));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(jwtProperties.issuer()),
+                requiredIdentityTimeClaims()
+        ));
         return decoder;
+    }
+
+    private OAuth2TokenValidator<Jwt> requiredIdentityTimeClaims() {
+        return jwt -> {
+            if (jwt.getExpiresAt() == null) {
+                return invalidToken("JWT expiration claim is required");
+            }
+            if (jwt.getIssuedAt() == null) {
+                return invalidToken("JWT issued-at claim is required");
+            }
+            if (jwt.getIssuedAt().isAfter(Instant.now().plusSeconds(60))) {
+                return invalidToken("JWT issued-at claim must not be in the future");
+            }
+            return OAuth2TokenValidatorResult.success();
+        };
+    }
+
+    private OAuth2TokenValidatorResult invalidToken(String description) {
+        return OAuth2TokenValidatorResult.failure(
+                new OAuth2Error("invalid_token", description, null)
+        );
     }
 }

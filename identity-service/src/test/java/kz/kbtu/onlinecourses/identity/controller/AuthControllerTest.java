@@ -31,6 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(AuthController.class)
 @Import({SecurityConfig.class, JwtConfig.class, ApiExceptionHandler.class})
 @TestPropertySource(properties = {
+        "JWT_SECRET=01234567890123456789012345678901",
         "app.jwt.secret=01234567890123456789012345678901",
         "app.jwt.issuer=test-issuer"
 })
