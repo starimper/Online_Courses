@@ -2,3 +2,7 @@ spring:
   config:
     activate:
       on-profile: test
+
+payment:
+  kafka:
+    retry-backoff-ms: 200
