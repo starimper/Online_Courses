@@ -38,10 +38,6 @@ spring:
     listener:
       ack-mode: record
 
-app:
-  jwt:
-    issuer: online-courses-identity
-
 management:
   endpoints:
     web:
@@ -73,3 +69,7 @@ payment:
     replicas: 1
     retry-backoff-ms: 1000
     retry-max-attempts: 3
+
+app:
+  jwt:
+    issuer: ${JWT_ISSUER:online-courses-identity}

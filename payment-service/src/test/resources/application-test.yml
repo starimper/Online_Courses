@@ -1,0 +1,10 @@
+spring:
+  config:
+    activate:
+      on-profile: test
+
+JWT_SECRET: test-only-change-me-at-least-32-bytes-long
+
+payment:
+  kafka:
+    retry-backoff-ms: 200
