@@ -14,11 +14,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.http.MediaType;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -47,14 +45,6 @@ class PaymentControllerWebMvcTest {
 
     @TestConfiguration
     static class TestSecurityConfig {
-        @Bean
-        SecurityFilterChain testChain(HttpSecurity http) throws Exception {
-            return http.csrf(c -> c.disable())
-                    .authorizeHttpRequests(a -> a.anyRequest().authenticated())
-                    .oauth2ResourceServer(o -> o.jwt(j -> { }))
-                    .build();
-        }
-
         @Bean
         JwtDecoder jwtDecoder() {
             return token -> { throw new BadJwtException("not used in tests"); };
