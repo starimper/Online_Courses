@@ -28,6 +28,16 @@ public class PaymentKafkaConfig {
     }
 
     @Bean
+    NewTopic enrollmentTopic(PaymentKafkaProperties p) {
+        return topic(EventTopics.ENROLLMENT, p);
+    }
+
+    @Bean
+    NewTopic catalogTopic(PaymentKafkaProperties p) {
+        return topic(EventTopics.CATALOG, p);
+    }
+
+    @Bean
     NewTopic paymentDlt(PaymentKafkaProperties p) {
         return topic(EventTopics.PAYMENT_DLT, p);
     }
