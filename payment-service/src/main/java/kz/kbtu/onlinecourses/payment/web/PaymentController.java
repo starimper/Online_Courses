@@ -1,5 +1,10 @@
 package kz.kbtu.onlinecourses.payment.web;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import kz.kbtu.onlinecourses.payment.app.CurrentUser;
 import kz.kbtu.onlinecourses.payment.app.PaymentProcessingService;
@@ -23,6 +28,8 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/payments")
+@Tag(name = "Payments", description = "Payment status, attempts, admin search and refunds")
+@SecurityRequirement(name = "bearerAuth")
 public class PaymentController {
 
     private static final String ROLE_ADMIN = "ROLE_ADMIN";
@@ -39,12 +46,14 @@ public class PaymentController {
         this.mapper = mapper;
     }
 
+    @Operation(summary = "Get a payment by id (owner or ADMIN)")
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public PaymentResponse get(@PathVariable UUID id, Authentication auth) {
         return mapper.toResponse(queries.get(id, currentUser(auth)));
     }
 
+    @Operation(summary = "List my payments (STUDENT), newest first")
     @GetMapping("/my")
     @PreAuthorize("hasRole('STUDENT')")
     public PagedResponse<PaymentResponse> my(@ParameterObject @PageableDefault(size = 20) Pageable pageable,
@@ -52,18 +61,21 @@ public class PaymentController {
         return mapper.toPage(queries.my(currentUser(auth), pageable));
     }
 
+    @Operation(summary = "Get the payment of an enrollment (owner or ADMIN)")
     @GetMapping("/by-enrollment/{enrollmentId}")
     @PreAuthorize("isAuthenticated()")
     public PaymentResponse byEnrollment(@PathVariable UUID enrollmentId, Authentication auth) {
         return mapper.toResponse(queries.getByEnrollment(enrollmentId, currentUser(auth)));
     }
 
+    @Operation(summary = "List charge attempts of a payment (owner or ADMIN)")
     @GetMapping("/{id}/attempts")
     @PreAuthorize("isAuthenticated()")
     public List<PaymentAttemptResponse> attempts(@PathVariable UUID id, Authentication auth) {
         return queries.attempts(id, currentUser(auth)).stream().map(mapper::toResponse).toList();
     }
 
+    @Operation(summary = "Search payments with filters and paging (ADMIN)")
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public PagedResponse<PaymentResponse> search(
@@ -77,6 +89,14 @@ public class PaymentController {
         return mapper.toPage(queries.search(filter, pageable));
     }
 
+    @Operation(summary = "Refund a completed payment (ADMIN)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Refunded, PaymentRefunded event sent"),
+            @ApiResponse(responseCode = "400", description = "Reason is blank or too long"),
+            @ApiResponse(responseCode = "403", description = "Not an ADMIN"),
+            @ApiResponse(responseCode = "404", description = "Payment not found"),
+            @ApiResponse(responseCode = "409", description = "Payment is not COMPLETED")
+    })
     @PostMapping("/{id}/refund")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
