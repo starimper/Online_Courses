@@ -45,6 +45,8 @@ spring:
     listener:
       ack-mode: record
 app:
+  jwt:
+    issuer: online-courses-identity
   enrollment:
     expiry-scan-interval-ms: ${ENROLLMENT_EXPIRY_SCAN_INTERVAL_MS:60000}
     outbox-poll-interval-ms: ${ENROLLMENT_OUTBOX_POLL_INTERVAL_MS:1000}

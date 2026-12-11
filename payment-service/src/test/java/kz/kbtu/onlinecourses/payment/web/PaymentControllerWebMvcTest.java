@@ -1,6 +1,8 @@
 package kz.kbtu.onlinecourses.payment.web;
 
 import kz.kbtu.onlinecourses.common.web.ApiExceptionHandler;
+import kz.kbtu.onlinecourses.common.web.StarterSecurityConfiguration;
+import kz.kbtu.onlinecourses.common.web.security.SharedJwtSecurityAutoConfiguration;
 import kz.kbtu.onlinecourses.payment.app.CurrentUser;
 import kz.kbtu.onlinecourses.payment.app.PaymentProcessingService;
 import kz.kbtu.onlinecourses.payment.app.PaymentQueryService;
@@ -8,15 +10,13 @@ import kz.kbtu.onlinecourses.payment.domain.*;
 import kz.kbtu.onlinecourses.payment.infra.config.PaymentSecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.jwt.BadJwtException;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -36,20 +36,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = PaymentController.class)
 @Import({PaymentApiMapper.class, PaymentExceptionHandler.class, ApiExceptionHandler.class,
-        PaymentSecurityConfig.class, PaymentControllerWebMvcTest.TestSecurityConfig.class})
+        PaymentSecurityConfig.class})
+@ImportAutoConfiguration({
+        SharedJwtSecurityAutoConfiguration.class,
+        StarterSecurityConfiguration.class
+})
+@TestPropertySource(properties = {
+        "JWT_SECRET=012345678901234567890123456789012345678901234567",
+        "app.jwt.issuer=online-courses-identity"
+})
 class PaymentControllerWebMvcTest {
 
     private static final UUID STUDENT_ID = UUID.randomUUID();
     private static final UUID ADMIN_ID = UUID.randomUUID();
     private static final UUID PAYMENT_ID = UUID.randomUUID();
-
-    @TestConfiguration
-    static class TestSecurityConfig {
-        @Bean
-        JwtDecoder jwtDecoder() {
-            return token -> { throw new BadJwtException("not used in tests"); };
-        }
-    }
 
     @Autowired MockMvc mvc;
     @MockitoBean PaymentQueryService queries;

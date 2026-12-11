@@ -1,1 +1,2 @@
 kz.kbtu.onlinecourses.common.web.security.SharedJwtSecurityAutoConfiguration
+kz.kbtu.onlinecourses.common.web.StarterSecurityConfiguration
