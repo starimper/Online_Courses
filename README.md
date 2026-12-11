@@ -8,11 +8,12 @@ The supplied brief requires owners to understand their service and describes the
 
 1. [START_HERE.md](START_HERE.md) — working agreements, first-day integration gates, and what to build first.
 2. [TEAM.md](TEAM.md) — current service and cross-cutting ownership from Checkpoint 1.
-3. [docs/architecture.md](docs/architecture.md) — service boundaries, data ownership, and required technical rules.
-4. [docs/contracts.md](docs/contracts.md) — API inventory and event choreography to turn into code contracts.
-5. [docs/flow.md](docs/flow.md) — success, compensation, and resilience flows.
-6. [docs/implementation-plan.md](docs/implementation-plan.md) — owner-specific deliverables and integration gates.
-7. [docs/reference/old-project-notes.md](docs/reference/old-project-notes.md) — patterns to study in `practice8-sis3`.
+3. [CONTRIBUTING.md](CONTRIBUTING.md) — branch, review, secret-safety, and submission rules.
+4. [docs/architecture.md](docs/architecture.md) — service boundaries, data ownership, and required technical rules.
+5. [docs/contracts.md](docs/contracts.md) — API inventory and event choreography to turn into code contracts.
+6. [docs/flow.md](docs/flow.md) — success, compensation, and resilience flows.
+7. [docs/implementation-plan.md](docs/implementation-plan.md) — owner-specific deliverables and integration gates.
+8. [docs/reference/old-project-notes.md](docs/reference/old-project-notes.md) — patterns to study in `practice8-sis3`.
 
 ## Build the starter
 
@@ -60,6 +61,8 @@ Registration and login are public. Catalog course search, published-course reads
 
 From the repository root, run `mvn test` for the Maven reactor. Some integration tests use Testcontainers and require Docker. For a compile/package check without running tests, use `mvn -DskipTests package`.
 
+The GitHub Actions workflow runs the same Maven verification on pushes to `main` and on pull requests. A ready-to-run REST Client walkthrough is in [http/online-courses.http](http/online-courses.http); see [http/README.md](http/README.md) for the local demo sequence.
+
 ## Local Compose
 
 1. Copy `.env.example` to `.env` and keep those values local.
@@ -67,4 +70,17 @@ From the repository root, run `mvn test` for the Maven reactor. Some integration
 3. Only Gateway is published on host port 8080. Swagger is at `/swagger-ui.html`; Prometheus UI is routed at `/prometheus` through Gateway.
 4. Stop with `docker compose down`; remove local database data only with `docker compose down -v`.
 
-This stack is a walking-skeleton foundation. Domain endpoints, migrations, Kafka topic creation/handlers, and payment flows must be implemented and verified before the business demo works. JWT authentication is independently applied by Gateway and the downstream services.
+The current stack includes the core course, enrollment, identity, and payment endpoints, Kafka saga handlers, migrations, and JWT validation in Gateway and downstream services. Use the Docker-profile demo accounts below for local role-based workflows. The local payment provider accepts `pm_test_ok`, `pm_test_declined`, and `pm_test_flaky`.
+
+### Local demo accounts
+
+When Compose starts `identity-service` with the `docker` profile, it creates these accounts if they do not already exist. Set the four `DEMO_*_PASSWORD` values in `.env`; the values in `.env.example` are local placeholders and must not be reused in a public deployment.
+
+| Role | Username | Password variable |
+|---|---|---|
+| ADMIN | `demo-admin` | `DEMO_ADMIN_PASSWORD` |
+| TEACHER | `demo-teacher` | `DEMO_TEACHER_PASSWORD` |
+| STUDENT | `demo-student-1` | `DEMO_STUDENT_ONE_PASSWORD` |
+| STUDENT | `demo-student-2` | `DEMO_STUDENT_TWO_PASSWORD` |
+
+Passwords are not stored in the repository's user migration; the seeder hashes the local values with BCrypt and does not reset existing accounts on restart.

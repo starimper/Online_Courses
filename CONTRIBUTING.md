@@ -1,4 +1,4 @@
-# Git and GitHub rules for the team (put this file in `docs/CONTRIBUTING.md`)
+# Git and GitHub rules for the team
 
 ## 0. What the endterm document requires (and what it costs)
 

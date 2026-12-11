@@ -51,6 +51,10 @@ services:
       DB_USERNAME: identity_app
       DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Set IDENTITY_DB_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-local_admin_change-me}
+      DEMO_TEACHER_PASSWORD: ${DEMO_TEACHER_PASSWORD:-local_teacher_change-me}
+      DEMO_STUDENT_ONE_PASSWORD: ${DEMO_STUDENT_ONE_PASSWORD:-local_student1_change-me}
+      DEMO_STUDENT_TWO_PASSWORD: ${DEMO_STUDENT_TWO_PASSWORD:-local_student2_change-me}
     depends_on:
       postgres: { condition: service_healthy }
     mem_limit: 512m

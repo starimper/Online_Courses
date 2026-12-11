@@ -7,10 +7,6 @@ import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.sun.net.httpserver.HttpServer;
-import kz.kbtu.onlinecourses.identity.entity.Role;
-import kz.kbtu.onlinecourses.identity.entity.User;
-import kz.kbtu.onlinecourses.identity.security.JwtProperties;
-import kz.kbtu.onlinecourses.identity.security.JwtService;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +27,6 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.io.IOException;
@@ -150,12 +145,21 @@ class GatewaySecurityAndCorrelationTest {
     }
 
     @Test
-    void identityJwtServiceTokenIsAccepted() {
-        User user = new User("identity-test", "identity-test@example.com", "unused",
-                Set.of(Role.STUDENT));
-        user.setId(UUID.randomUUID());
-        JwtService identityJwtService = new JwtService(new JwtProperties(TEST_SECRET, ISSUER, 900));
-        String identityToken = identityJwtService.generateToken(user);
+    void identityJwtContractTokenIsAccepted() {
+        String identityToken = signedTokenWithIdentityClaims(
+                TEST_SECRET,
+                ISSUER,
+                JWSAlgorithm.HS256,
+                Instant.now().plusSeconds(900),
+                Instant.now(),
+                null,
+                List.of("STUDENT"),
+                true,
+                UUID.randomUUID().toString(),
+                true,
+                "identity-test",
+                true
+        );
 
         webTestClient.get()
                 .uri("/api/v1/enrollments/my")
