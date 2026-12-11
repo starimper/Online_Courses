@@ -18,7 +18,7 @@ The supplied brief requires owners to understand their service and describes the
 
 Requirements: JDK 21 and Maven 3.6.3 or newer. Run `mvn -DskipTests package` from this folder after Maven Central is reachable. The reactor contains `common-core`, `common-web`, `gateway`, `identity-service`, `enrollment-service`, `catalog-service`, and `payment-service`.
 
-The code starter supplies entry points, module dependencies, per-service profile files, a shared event envelope/topic constants, basic ProblemDetail validation errors, a servlet correlation-id filter, and Gateway route placeholders. Service owners still implement domain behavior, persistence/migrations, authentication/authorization, Kafka flow, tests, observability details, and container delivery. Payload records must be finalized by B and C before service work depends on them.
+The repository includes Identity JWT issuance, Gateway JWT validation, and shared downstream JWT validation infrastructure. Service owners remain responsible for their endpoint-specific role and ownership rules, domain behavior, persistence/migrations, Kafka flow, service tests, observability details, and container delivery. Payload records must be finalized by B and C before service work depends on them.
 
 Spring Boot and Cloud versions are pinned in the parent POM. The Gateway uses the WebFlux starter; do not add servlet MVC dependencies to that module.
 
@@ -48,11 +48,17 @@ project-root/
 
 The target Maven modules and runtime entry points are scaffolded. Service owners should still agree on API DTOs, event payload fields, configuration properties, and migration conventions before implementing parallel changes.
 
-## Build the starter
+## Authentication and authorization
 
-Requirements: JDK 21 and Maven 3.6.3 or newer. Run `mvn -DskipTests package` from this folder after Maven Central is reachable. The reactor contains `common-core`, `common-web`, `gateway`, `identity-service`, `enrollment-service`, `catalog-service`, and `payment-service`.
+Identity issues HS256 access tokens with issuer `online-courses-identity`, a UUID `sub`, `username`, `roles`, `iat`, and `exp`; the configured access-token lifetime is 15 minutes. Set the same environment-provided `JWT_SECRET` for Identity, Gateway, Enrollment, Catalog, and Payment. It must contain at least 32 UTF-8 bytes. The `.env.example` value is only a local placeholder.
 
-The code starter supplies entry points, module dependencies, profiles, shared event metadata/topic names, ProblemDetail validation errors, correlation-id handling, gateway routes, Dockerfiles, and a Compose stack. Domain behavior, schemas, auth rules, event handlers, metrics, and tests remain implementation tasks in the owner plan.
+Gateway validates bearer tokens and forwards the original `Authorization` header. Enrollment, Catalog, and Payment independently validate the signature, issuer, expiration, issued-at, UUID subject, and role claims using common-web. Roles map to `ROLE_STUDENT`, `ROLE_TEACHER`, and `ROLE_ADMIN`. The common-web fallback denies application requests when a service has not defined its own security chain.
+
+Registration and login are public. Catalog course search, published-course reads, and lesson reads are public; `/api/v1/courses/mine` and write operations are protected. Other service endpoints require authentication, with endpoint roles and ownership enforced by their service. Health, API documentation, and monitoring exposure should be restricted to trusted networks in public deployments.
+
+## Run tests
+
+From the repository root, run `mvn test` for the Maven reactor. Some integration tests use Testcontainers and require Docker. For a compile/package check without running tests, use `mvn -DskipTests package`.
 
 ## Local Compose
 
@@ -61,4 +67,4 @@ The code starter supplies entry points, module dependencies, profiles, shared ev
 3. Only Gateway is published on host port 8080. Swagger is at `/swagger-ui.html`; Prometheus UI is routed at `/prometheus` through Gateway.
 4. Stop with `docker compose down`; remove local database data only with `docker compose down -v`.
 
-This stack is a walking-skeleton foundation. The API routes and health endpoints are scaffolded, but domain endpoints, migrations, auth validation, Kafka topic creation/handlers, and payment flows must be implemented before the business demo works.
+This stack is a walking-skeleton foundation. Domain endpoints, migrations, Kafka topic creation/handlers, and payment flows must be implemented and verified before the business demo works. JWT authentication is independently applied by Gateway and the downstream services.

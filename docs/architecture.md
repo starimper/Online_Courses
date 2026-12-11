@@ -56,7 +56,11 @@ PostgreSQL, Kafka, and Prometheus are internal Compose services. Prometheus scra
 ## Cross-cutting invariants
 
 - All public API routes are under `/api/v1`; use Bean Validation, DTOs, RFC 7807 ProblemDetail, and agreed status codes.
-- Every service validates JWT independently; Gateway rejects missing/invalid JWT before forwarding. Roles are STUDENT, TEACHER, ADMIN. User identity for student-owned operations comes from the JWT, never the request body.
+- Identity issues HS256 JWTs with issuer `online-courses-identity`, UUID `sub`, username, roles, `iat`, and `exp` (15 minutes). Set the same environment-provided `JWT_SECRET` for Identity, Gateway, and each downstream service; it must contain at least 32 UTF-8 bytes. Never use the `.env.example` placeholder outside local development.
+- Gateway validates JWT signatures, issuer, expiration, issued-at, and roles before forwarding the original `Authorization` header. Enrollment, Catalog, and Payment independently validate the same token using the common-web `JwtDecoder` and role converter, including requiring a UUID subject; common-web provides a fail-closed fallback chain only when an application has not defined its own chain.
+- `roles` must be a non-empty array containing only STUDENT, TEACHER, and/or ADMIN; the shared converter maps them to `ROLE_STUDENT`, `ROLE_TEACHER`, and `ROLE_ADMIN`. Protected service operations also retain their service-owned method and ownership checks. Student identity comes from the JWT, never the request body.
+- Public API routes are Identity `POST /api/v1/auth/register` and `/api/v1/auth/login`, and Catalog `GET /api/v1/courses`, `/api/v1/courses/{id}`, and `/api/v1/courses/{id}/lessons`. Protected routes require a valid JWT; service method security applies the endpoint-specific role and ownership rules.
+- Health/info, API documentation, Gateway Prometheus metrics, and the `/prometheus/**` UI route are also permitted by the current security configuration; review operational endpoint exposure before public deployment.
 - Use Flyway only (`ddl-auto=validate`), V1 schema and separate V2 seed migration, explicit application-layer transactions, and `open-in-view=false`.
 - Use UUID identifiers and UTC instants in shared contracts. Do not rely on cross-topic Kafka ordering; consumers must handle the business facts in either arrival order.
 - Kafka events use `enrollmentId` as key, have an envelope with `eventId`, `type`, `version`, `occurredAt`, `enrollmentId`, `correlationId`, and use explicit topics/DLTs with three partitions and replication factor one.

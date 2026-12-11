@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -97,7 +98,8 @@ public class GatewaySecurityConfiguration {
                 .build();
         reactiveDecoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer(properties.issuer()),
-                requiredIdentityTimeClaims()
+                requiredIdentityTimeClaims(),
+                requiredIdentityClaims()
         ));
         return reactiveDecoder;
     }
@@ -152,6 +154,28 @@ public class GatewaySecurityConfiguration {
             }
             if (jwt.getIssuedAt().isAfter(Instant.now().plusSeconds(60))) {
                 return invalidToken("JWT issued-at claim must not be in the future");
+            }
+            return OAuth2TokenValidatorResult.success();
+        };
+    }
+
+    private OAuth2TokenValidator<Jwt> requiredIdentityClaims() {
+        return jwt -> {
+            String subject = jwt.getSubject();
+            if (subject == null || subject.isBlank()) {
+                return invalidToken("JWT subject is required");
+            }
+            try {
+                if (!UUID.fromString(subject).toString().equalsIgnoreCase(subject)) {
+                    return invalidToken("JWT subject must be a UUID");
+                }
+            } catch (IllegalArgumentException exception) {
+                return invalidToken("JWT subject must be a UUID");
+            }
+
+            Object username = jwt.getClaims().get("username");
+            if (!(username instanceof String value) || value.isBlank()) {
+                return invalidToken("JWT username claim is required");
             }
             return OAuth2TokenValidatorResult.success();
         };

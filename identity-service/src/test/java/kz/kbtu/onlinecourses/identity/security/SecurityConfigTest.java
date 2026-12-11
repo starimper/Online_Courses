@@ -66,6 +66,32 @@ class SecurityConfigTest {
     }
 
     @Test
+    void rejectsTokensWithMissingBlankOrMalformedUuidSubjects() throws Exception {
+        assertRejected(signedTokenWithIdentityClaims(
+                ISSUER, JWSAlgorithm.HS256, Instant.now().plusSeconds(300), Instant.now(),
+                null, List.of("STUDENT"), null, false, "security-test", true));
+        assertRejected(signedTokenWithIdentityClaims(
+                ISSUER, JWSAlgorithm.HS256, Instant.now().plusSeconds(300), Instant.now(),
+                null, List.of("STUDENT"), " ", true, "security-test", true));
+        assertRejected(signedTokenWithIdentityClaims(
+                ISSUER, JWSAlgorithm.HS256, Instant.now().plusSeconds(300), Instant.now(),
+                null, List.of("STUDENT"), "not-a-uuid", true, "security-test", true));
+    }
+
+    @Test
+    void rejectsTokensWithMissingBlankOrMalformedUsernameClaims() throws Exception {
+        assertRejected(signedTokenWithIdentityClaims(
+                ISSUER, JWSAlgorithm.HS256, Instant.now().plusSeconds(300), Instant.now(),
+                null, List.of("STUDENT"), UUID.randomUUID().toString(), true, null, false));
+        assertRejected(signedTokenWithIdentityClaims(
+                ISSUER, JWSAlgorithm.HS256, Instant.now().plusSeconds(300), Instant.now(),
+                null, List.of("STUDENT"), UUID.randomUUID().toString(), true, " ", true));
+        assertRejected(signedTokenWithIdentityClaims(
+                ISSUER, JWSAlgorithm.HS256, Instant.now().plusSeconds(300), Instant.now(),
+                null, List.of("STUDENT"), UUID.randomUUID().toString(), true, 17, true));
+    }
+
+    @Test
     void rejectsExpiredToken() throws Exception {
         assertRejected(signedToken(ISSUER, Instant.now().minusSeconds(120),
                 Instant.now().minusSeconds(300), null, List.of("STUDENT")));
@@ -147,10 +173,30 @@ class SecurityConfigTest {
             Instant notBefore,
             Object roles
     ) throws Exception {
+        return signedTokenWithIdentityClaims(issuer, algorithm, expiration, issuedAt, notBefore,
+                roles, UUID.randomUUID().toString(), true, "security-test", true);
+    }
+
+    private String signedTokenWithIdentityClaims(
+            String issuer,
+            JWSAlgorithm algorithm,
+            Instant expiration,
+            Instant issuedAt,
+            Instant notBefore,
+            Object roles,
+            String subject,
+            boolean includeSubject,
+            Object username,
+            boolean includeUsername
+    ) throws Exception {
         JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
-                .issuer(issuer)
-                .subject(UUID.randomUUID().toString())
-                .claim("username", "security-test");
+                .issuer(issuer);
+        if (includeSubject) {
+            claims.claim("sub", subject);
+        }
+        if (includeUsername) {
+            claims.claim("username", username);
+        }
         if (roles != null) {
             claims.claim("roles", roles);
         }
