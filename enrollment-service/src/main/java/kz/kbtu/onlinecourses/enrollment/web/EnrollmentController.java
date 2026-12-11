@@ -1,7 +1,10 @@
 package kz.kbtu.onlinecourses.enrollment.web;
 
 import kz.kbtu.onlinecourses.enrollment.app.Actor;
+import kz.kbtu.onlinecourses.enrollment.app.CertificateRecord;
 import kz.kbtu.onlinecourses.enrollment.app.EnrollmentApplicationService;
+import kz.kbtu.onlinecourses.enrollment.app.LearningApplicationService;
+import kz.kbtu.onlinecourses.enrollment.app.LessonProgressRecord;
 import kz.kbtu.onlinecourses.enrollment.domain.Enrollment;
 import kz.kbtu.onlinecourses.enrollment.domain.EnrollmentHistoryEntry;
 import kz.kbtu.onlinecourses.enrollment.domain.EnrollmentStatus;
@@ -33,8 +36,12 @@ import static kz.kbtu.onlinecourses.enrollment.web.EnrollmentResponses.*;
 public class EnrollmentController {
     private static final Set<String> SORT_FIELDS = Set.of("id", "status", "price", "courseTitle", "courseId");
     private final EnrollmentApplicationService service;
+    private final LearningApplicationService learning;
 
-    public EnrollmentController(EnrollmentApplicationService service) { this.service = service; }
+    public EnrollmentController(EnrollmentApplicationService service, LearningApplicationService learning) {
+        this.service = service;
+        this.learning = learning;
+    }
 
     @PostMapping
     @PreAuthorize("hasRole('STUDENT')")
@@ -43,6 +50,19 @@ public class EnrollmentController {
         Enrollment enrollment = service.request(Actor.from(authentication), request.courseId(), request.paymentMethod());
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(enrollment.id()).toUri();
         return ResponseEntity.created(location).body(EnrollmentView.from(enrollment));
+    }
+
+    @PostMapping("/{id}/pay")
+    @PreAuthorize("hasRole('STUDENT')")
+    public EnrollmentView pay(@PathVariable UUID id, @Valid @RequestBody EnrollmentRequests.Pay request,
+                              Authentication authentication) {
+        return EnrollmentView.from(service.pay(Actor.from(authentication), id, request.paymentMethod()));
+    }
+
+    @GetMapping("/certificates")
+    @PreAuthorize("hasRole('STUDENT')")
+    public List<CertificateRecord> certificates(Authentication authentication) {
+        return learning.certificates(Actor.from(authentication));
     }
 
     @GetMapping("/{id}")
@@ -80,6 +100,25 @@ public class EnrollmentController {
     @PreAuthorize("isAuthenticated()")
     public List<HistoryEntry> history(@PathVariable UUID id, Authentication authentication) {
         return service.history(Actor.from(authentication), id).stream().map(HistoryEntry::from).toList();
+    }
+
+    @GetMapping("/{id}/progress")
+    @PreAuthorize("hasRole('STUDENT')")
+    public List<LessonProgressRecord> progress(@PathVariable UUID id, Authentication authentication) {
+        return learning.progress(Actor.from(authentication), id);
+    }
+
+    @PostMapping("/{id}/progress/{lessonId}/complete")
+    @PreAuthorize("hasRole('STUDENT')")
+    public LessonProgressRecord completeLesson(@PathVariable UUID id, @PathVariable UUID lessonId,
+                                                Authentication authentication) {
+        return learning.completeLesson(Actor.from(authentication), id, lessonId);
+    }
+
+    @PostMapping("/{id}/certificate")
+    @PreAuthorize("hasRole('STUDENT')")
+    public CertificateRecord issueCertificate(@PathVariable UUID id, Authentication authentication) {
+        return learning.issueCertificate(Actor.from(authentication), id);
     }
 
     @PostMapping("/{id}/cancel")
