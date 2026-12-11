@@ -29,7 +29,7 @@ Domain rules include unique username/email, password length ≥8 before BCrypt, 
 
 Enrollment makes `GET /api/v1/courses/{id}` on Catalog before creating the PENDING row. It snapshots course title, price, and teacher id. One active enrollment per student/course; legal transitions only; history records every transition; `@Version` on the aggregate. Owners cancel their own records; ADMIN uses refund flow instead of directly cancelling.
 
-The Catalog response used by Enrollment contains `id`, `teacherId`, `title`, and nonnegative `price`; its response may include `currency`. The project currently treats prices without an explicit currency as KZT. A 404 means the course is not available; a 409 is surfaced as a conflict and neither response contributes to the circuit-breaker failure rate.
+The Catalog response used by Enrollment contains `id`, `teacherId`, `title`, and nonnegative `price`; its response may include `currency`. Course prices use KZT; omitted currency defaults to KZT, and other currencies are rejected. A 404 means the course is not available; a 409 is surfaced as a conflict and neither response contributes to the circuit-breaker failure rate.
 
 ## Catalog service (C)
 
