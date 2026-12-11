@@ -121,6 +121,7 @@ class PaymentProcessingServiceTest {
 
         service.onSeatRejected(ENROLLMENT);
 
+        verify(payments).lockByEnrollmentId(ENROLLMENT);
         assertThat(savedPayment().status()).isEqualTo(PaymentStatus.CANCELLED);
         verifyNoInteractions(provider, publisher);
     }

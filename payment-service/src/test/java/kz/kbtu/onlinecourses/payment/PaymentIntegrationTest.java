@@ -33,6 +33,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -92,6 +93,35 @@ class PaymentIntegrationTest {
         assertThat(event.path("payload").path("failureCode").asText()).isEqualTo("CARD_DECLINED");
         assertThat(payments.findByEnrollmentId(enrollmentId).orElseThrow().status())
                 .isEqualTo(PaymentStatus.FAILED);
+    }
+
+    @Test
+    void concurrentIntentAndSeatFacts_createOnePaymentAndChargeOnce() throws Exception {
+        UUID enrollmentId = UUID.randomUUID();
+        CompletableFuture<Void> intent = CompletableFuture.runAsync(() -> {
+            try {
+                sendEnrollmentRequested(enrollmentId, "pm_test_ok");
+            } catch (Exception exception) {
+                throw new RuntimeException(exception);
+            }
+        });
+        CompletableFuture<Void> seat = CompletableFuture.runAsync(() -> {
+            try {
+                sendSeatReserved(enrollmentId);
+            } catch (Exception exception) {
+                throw new RuntimeException(exception);
+            }
+        });
+        CompletableFuture.allOf(intent, seat).get();
+
+        JsonNode event = awaitJson(EventTopics.PAYMENT, enrollmentId, EventTypes.PAYMENT_COMPLETED.wireName());
+        assertThat(event.path("enrollmentId").asText()).isEqualTo(enrollmentId.toString());
+
+        Payment saved = payments.findByEnrollmentId(enrollmentId).orElseThrow();
+        assertThat(saved.status()).isEqualTo(PaymentStatus.COMPLETED);
+        assertThat(saved.isIntentReceived()).isTrue();
+        assertThat(saved.isSeatReserved()).isTrue();
+        assertThat(saved.attempts()).hasSize(1);
     }
 
     @Test
