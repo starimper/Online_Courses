@@ -4,6 +4,8 @@ import kz.kbtu.onlinecourses.payment.domain.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.PreparedStatementCallback;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -13,9 +15,21 @@ import java.util.stream.Collectors;
 public class PaymentPersistenceAdapter implements PaymentRepository {
 
     private final PaymentJpaRepository jpa;
+    private final JdbcTemplate jdbcTemplate;
 
-    public PaymentPersistenceAdapter(PaymentJpaRepository jpa) {
+    public PaymentPersistenceAdapter(PaymentJpaRepository jpa, JdbcTemplate jdbcTemplate) {
         this.jpa = jpa;
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    @Override
+    public void lockByEnrollmentId(UUID enrollmentId) {
+        jdbcTemplate.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
+                (PreparedStatementCallback<Void>) statement -> {
+                    statement.setString(1, enrollmentId.toString());
+                    statement.execute();
+                    return null;
+                });
     }
 
     @Override

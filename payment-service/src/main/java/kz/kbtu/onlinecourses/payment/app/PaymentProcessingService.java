@@ -105,6 +105,7 @@ public class PaymentProcessingService {
     }
 
     private Payment findOrStart(UUID enrollmentId) {
+        payments.lockByEnrollmentId(enrollmentId);
         return payments.findByEnrollmentId(enrollmentId)
                 .orElseGet(() -> Payment.startFor(enrollmentId, Instant.now()));
     }

@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface PaymentRepository {
+    void lockByEnrollmentId(UUID enrollmentId);
     Optional<Payment> findById(UUID id);
     Optional<Payment> findByEnrollmentId(UUID enrollmentId);
     Payment save(Payment payment);
