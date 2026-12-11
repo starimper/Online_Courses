@@ -6,12 +6,15 @@ import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import kz.kbtu.onlinecourses.enrollment.app.CatalogCoursePort;
 import kz.kbtu.onlinecourses.enrollment.app.CatalogCourseSnapshot;
 import kz.kbtu.onlinecourses.enrollment.app.CatalogLookupException;
+import kz.kbtu.onlinecourses.enrollment.app.CatalogLessonSnapshot;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.util.UUID;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Supplier;
 
 @Component
@@ -49,6 +52,21 @@ public class CatalogClient implements CatalogCoursePort {
             return fallback(courseId);
         } catch (CatalogLookupException.Unavailable invalidCatalogResponse) {
             return fallback(courseId);
+        }
+    }
+
+    @Override
+    public List<CatalogLessonSnapshot> getPublishedLessons(UUID courseId) {
+        try {
+            CatalogLessonSnapshot[] lessons = restClient.get()
+                    .uri("/api/v1/courses/{id}/lessons", courseId)
+                    .header("X-Correlation-Id", correlationId())
+                    .retrieve().body(CatalogLessonSnapshot[].class);
+            return lessons == null ? List.of() : Arrays.stream(lessons).filter(lesson -> lesson != null && lesson.id() != null).toList();
+        } catch (HttpClientErrorException.NotFound notFound) {
+            throw new CatalogLookupException.CourseNotFound();
+        } catch (org.springframework.web.client.RestClientException unavailable) {
+            throw new CatalogLookupException.Unavailable();
         }
     }
 

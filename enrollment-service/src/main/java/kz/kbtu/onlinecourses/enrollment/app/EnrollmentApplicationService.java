@@ -40,9 +40,20 @@ public class EnrollmentApplicationService {
         Enrollment enrollment = Enrollment.request(actor.id(), course.id(), course.title(), course.teacherId(),
                 course.price(), course.currency(), paymentMethod, now);
         Enrollment saved = store.save(enrollment);
-        emit(EventTypes.ENROLLMENT_REQUESTED, saved, correlationId(), now,
-                new EnrollmentRequestedPayload(saved.studentId(), saved.courseId(), saved.courseTitle(),
-                        saved.teacherId(), saved.price(), saved.currency(), saved.paymentMethod()));
+        if (!"pm_pending".equals(paymentMethod)) emitEnrollmentRequested(saved, now);
+        return saved;
+    }
+
+    @Transactional
+    public Enrollment pay(Actor actor, UUID id, String paymentMethod) {
+        requireRole(actor, "STUDENT");
+        Enrollment enrollment = required(id);
+        if (!actor.id().equals(enrollment.studentId())) throw new EnrollmentErrors.Forbidden();
+        if (!enrollment.choosePaymentMethod(paymentMethod)) {
+            throw new EnrollmentErrors.Conflict("Only a pending enrollment can be paid");
+        }
+        Enrollment saved = store.save(enrollment);
+        emitEnrollmentRequested(saved, Instant.now());
         return saved;
     }
 
@@ -155,6 +166,12 @@ public class EnrollmentApplicationService {
     private void emit(EventTypes type, Enrollment enrollment, UUID correlation, Instant at, Object payload) {
         events.publishEvent(new OutboundEnrollmentEvent(new EventEnvelope<>(UUID.randomUUID(), type.wireName(), 1, at,
                 enrollment.id(), correlation, payload)));
+    }
+
+    private void emitEnrollmentRequested(Enrollment enrollment, Instant at) {
+        emit(EventTypes.ENROLLMENT_REQUESTED, enrollment, correlationId(), at,
+                new EnrollmentRequestedPayload(enrollment.studentId(), enrollment.courseId(), enrollment.courseTitle(),
+                        enrollment.teacherId(), enrollment.price(), enrollment.currency(), enrollment.paymentMethod()));
     }
 
     private UUID correlationId() {

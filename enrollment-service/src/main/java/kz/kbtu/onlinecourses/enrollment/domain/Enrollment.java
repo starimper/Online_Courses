@@ -14,7 +14,7 @@ public final class Enrollment {
     private final UUID teacherId;
     private final BigDecimal price;
     private final String currency;
-    private final String paymentMethod;
+    private String paymentMethod;
     private EnrollmentStatus status;
     private CancellationReason cancellationReason;
     private long version;
@@ -57,6 +57,12 @@ public final class Enrollment {
         if (status != EnrollmentStatus.PENDING) return false;
         status = EnrollmentStatus.CONFIRMED;
         record(now, source);
+        return true;
+    }
+
+    public boolean choosePaymentMethod(String paymentMethod) {
+        if (status != EnrollmentStatus.PENDING || paymentMethod == null || paymentMethod.isBlank()) return false;
+        this.paymentMethod = paymentMethod;
         return true;
     }
 

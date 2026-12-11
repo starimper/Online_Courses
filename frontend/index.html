@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Online Courses</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="#">Online Courses</a>
+    <div id="sessionArea" class="session-area" hidden>
+        <span id="userBadge"></span>
+        <button id="logoutButton" class="button button-ghost">Log out</button>
+    </div>
+</header>
+
+<main class="page-shell">
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <section id="authView" class="auth-layout">
+        <div class="hero-card">
+            <p class="eyebrow">COURSE ENROLLMENT PLATFORM</p>
+            <h1>Learn, teach, and manage enrollment in one place.</h1>
+            <p class="hero-copy">A simple browser client for the Gateway APIs, JWT roles, course catalog, enrollment saga, and payment flow.</p>
+            <div class="demo-accounts">
+                <div><strong>Student</strong><span>demo-student-1</span></div>
+                <div><strong>Teacher</strong><span>demo-teacher</span></div>
+                <div><strong>Admin</strong><span>demo-admin</span></div>
+            </div>
+        </div>
+        <div class="auth-card">
+            <div class="tabs">
+                <button class="tab active" data-auth-tab="login">Log in</button>
+                <button class="tab" data-auth-tab="register">Register</button>
+            </div>
+            <form id="loginForm" class="form-stack">
+                <label>Username<input name="username" value="demo-student-1" required></label>
+                <label>Password<input name="password" type="password" required></label>
+                <button class="button button-primary" type="submit">Log in</button>
+            </form>
+            <form id="registerForm" class="form-stack" hidden>
+                <label>Username<input name="username" minlength="3" maxlength="50" required></label>
+                <label>Email<input name="email" type="email" required></label>
+                <label>Password<input name="password" type="password" minlength="8" maxlength="72" required></label>
+                <button class="button button-primary" type="submit">Create account</button>
+            </form>
+            <p class="muted">Use the passwords configured in your local <code>.env</code> file.</p>
+        </div>
+    </section>
+
+    <section id="dashboardView" hidden>
+        <div class="dashboard-heading">
+            <div>
+                <p class="eyebrow">DASHBOARD</p>
+                <h1 id="welcomeTitle">Welcome</h1>
+            </div>
+            <div class="dashboard-actions">
+                <div id="studentNav" class="student-nav" hidden>
+                    <button class="button button-secondary" data-action="student-home">My learning</button>
+                    <button class="button button-secondary" data-action="certificates">My certificates</button>
+                </div>
+                <button id="refreshButton" class="button button-secondary">Refresh data</button>
+            </div>
+        </div>
+
+        <section id="catalogPanel" class="panel">
+            <div class="panel-heading">
+                <div><p class="eyebrow">CATALOG</p><h2>Published courses</h2></div>
+                <form id="catalogSearchForm" class="inline-form">
+                    <input id="catalogQuery" name="query" placeholder="Search by title">
+                    <button class="button button-secondary" type="submit">Search</button>
+                </form>
+            </div>
+            <div id="courseGrid" class="card-grid"></div>
+        </section>
+
+        <section id="studentPanel" class="panel" hidden>
+            <div class="panel-heading"><div><p class="eyebrow">STUDENT</p><h2>My learning</h2><p class="payment-note">Enrollment starts with pending payment. Open the payment page from a pending course, choose a simulated result, and return here to see the updated status.</p></div></div>
+            <div class="two-column">
+                <div><h3>Enrollments</h3><div id="enrollmentList" class="stack-list"></div></div>
+                <div><h3>Payments</h3><div id="studentPaymentList" class="stack-list"></div></div>
+            </div>
+        </section>
+
+        <section id="teacherPanel" class="panel" hidden>
+            <div class="panel-heading"><div><p class="eyebrow">TEACHER</p><h2>Course workspace</h2></div></div>
+            <form id="courseForm" class="form-grid">
+                <input name="courseId" type="hidden">
+                <label>Title<input name="title" maxlength="200" required></label>
+                <label>Price<input name="price" type="number" min="0" step="0.01" required></label>
+                <label>Capacity<input name="capacity" type="number" min="1" value="20" required></label>
+                <label>Currency<input name="currency" value="KZT" maxlength="3" required></label>
+                <label class="wide">Description<textarea name="description" rows="3" maxlength="4000"></textarea></label>
+                <div class="wide"><button id="courseSubmitButton" class="button button-primary" type="submit">Create draft course</button></div>
+            </form>
+            <h3>My courses</h3>
+            <div id="teacherCourses" class="card-grid"></div>
+            <div class="panel-subsection">
+                <div class="panel-heading"><div><h3>Course enrollments</h3><p class="muted">See the student IDs enrolled in your courses and mark confirmed learners as completed.</p></div>
+                    <form id="teacherEnrollmentForm" class="inline-form">
+                        <select name="status"><option value="">All statuses</option><option>PENDING</option><option>CONFIRMED</option><option>CANCELLED</option><option>COMPLETED</option></select>
+                        <button class="button button-secondary" type="submit">Search</button>
+                    </form>
+                </div>
+                <div id="teacherEnrollments" class="stack-list"></div>
+            </div>
+        </section>
+
+        <section id="adminPanel" class="panel" hidden>
+            <div class="panel-heading"><div><p class="eyebrow">ADMIN</p><h2>Operations</h2></div></div>
+            <div class="two-column">
+                <div>
+                    <h3>Payment search</h3>
+                    <form id="adminPaymentForm" class="inline-form">
+                        <select name="status"><option value="">All statuses</option><option>COMPLETED</option><option>FAILED</option><option>REFUNDED</option><option>CANCELLED</option></select>
+                        <button class="button button-secondary" type="submit">Search</button>
+                    </form>
+                    <div id="adminPayments" class="stack-list"></div>
+                </div>
+                <div>
+                    <h3>Enrollment search</h3>
+                    <form id="adminEnrollmentForm" class="inline-form">
+                        <select name="status"><option value="">All statuses</option><option>PENDING</option><option>CONFIRMED</option><option>CANCELLED</option><option>COMPLETED</option></select>
+                        <button class="button button-secondary" type="submit">Search</button>
+                    </form>
+                    <div id="adminEnrollments" class="stack-list"></div>
+                </div>
+            </div>
+            <h3>Users and roles</h3>
+            <div id="userList" class="stack-list"></div>
+        </section>
+
+        <section id="studentRoutePage" class="panel" hidden>
+            <div id="studentRouteContent"></div>
+        </section>
+    </section>
+</main>
+
+<dialog id="courseDialog" class="dialog"><div id="courseDialogContent"></div><button class="button button-secondary" data-close-dialog="courseDialog">Close</button></dialog>
+<dialog id="enrollDialog" class="dialog">
+    <h2>Enroll in course</h2>
+    <p id="enrollCourseTitle" class="muted"></p>
+    <p class="payment-note">This demo does not charge a real card. Enrollment is created first with a pending payment, then you choose a simulated payment result on the next page.</p>
+    <form id="enrollForm" class="form-stack">
+        <input name="courseId" type="hidden">
+        <input name="paymentMethod" type="hidden" value="pm_pending">
+        <button class="button button-primary" type="submit">Enroll and continue to payment</button>
+    </form>
+    <button class="button button-secondary" data-close-dialog="enrollDialog">Close</button>
+</dialog>
+<dialog id="lessonDialog" class="dialog">
+    <h2>Add lesson</h2>
+    <form id="lessonForm" class="form-stack">
+        <input name="courseId" type="hidden">
+        <label>Title<input name="title" maxlength="200" required></label>
+        <label>Content<textarea name="content" rows="5" maxlength="10000" required></textarea></label>
+        <label>Position<input name="position" type="number" min="1" value="1" required></label>
+        <label>Duration in minutes<input name="durationMinutes" type="number" min="1" value="30" required></label>
+        <button class="button button-primary" type="submit">Add lesson</button>
+    </form>
+    <button class="button button-secondary" data-close-dialog="lessonDialog">Close</button>
+</dialog>
+<dialog id="rolesDialog" class="dialog">
+    <h2>Update roles</h2>
+    <form id="rolesForm" class="form-stack">
+        <input name="userId" type="hidden">
+        <label><input type="checkbox" name="role" value="STUDENT"> STUDENT</label>
+        <label><input type="checkbox" name="role" value="TEACHER"> TEACHER</label>
+        <label><input type="checkbox" name="role" value="ADMIN"> ADMIN</label>
+        <button class="button button-primary" type="submit">Save roles</button>
+    </form>
+    <button class="button button-secondary" data-close-dialog="rolesDialog">Close</button>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
