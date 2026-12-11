@@ -13,14 +13,18 @@ class CourseDomainTest {
 
     @Test
     void moneyRejectsNegativeAmountAndInvalidCurrency() {
-        assertThatThrownBy(() -> new Money(new BigDecimal("-1.00"), "USD"))
+        assertThatThrownBy(() -> new Money(new BigDecimal("-1.00"), "KZT"))
                 .isInstanceOf(CatalogValidationException.class);
         assertThatThrownBy(() -> new Money(new BigDecimal("10.00"), "US"))
                 .isInstanceOf(CatalogValidationException.class);
+        assertThatThrownBy(() -> new Money(new BigDecimal("10.00"), "USD"))
+                .isInstanceOf(CatalogValidationException.class)
+                .hasMessageContaining("KZT");
 
-        Money valid = new Money(new BigDecimal("19.9"), "usd");
+        Money valid = new Money(new BigDecimal("19.9"), "kzt");
         assertThat(valid.amount()).isEqualByComparingTo("19.90");
-        assertThat(valid.currency()).isEqualTo("USD");
+        assertThat(valid.currency()).isEqualTo("KZT");
+        assertThat(new Money(new BigDecimal("19.90"), null).currency()).isEqualTo("KZT");
     }
 
     @Test
@@ -36,7 +40,7 @@ class CourseDomainTest {
                 UUID.randomUUID(),
                 "Spring Boot",
                 "Desc",
-                Money.usd(new BigDecimal("25.00")),
+                Money.kzt(new BigDecimal("25.00")),
                 new Capacity(10)
         );
 
@@ -60,7 +64,7 @@ class CourseDomainTest {
                 teacherId,
                 "Kafka",
                 "Desc",
-                Money.usd(new BigDecimal("30.00")),
+                Money.kzt(new BigDecimal("30.00")),
                 new Capacity(10),
                 5,
                 CourseStatus.PUBLISHED,
@@ -71,10 +75,10 @@ class CourseDomainTest {
         assertThat(course.freeSeats()).isEqualTo(5);
 
         assertThatThrownBy(() -> course.updateDetails(
-                "Kafka 2", "Desc", Money.usd(new BigDecimal("35.00")), new Capacity(4)))
+                "Kafka 2", "Desc", Money.kzt(new BigDecimal("35.00")), new Capacity(4)))
                 .isInstanceOf(CatalogConflictException.class);
 
-        course.updateDetails("Kafka 2", "Desc", Money.usd(new BigDecimal("35.00")), new Capacity(5));
+        course.updateDetails("Kafka 2", "Desc", Money.kzt(new BigDecimal("35.00")), new Capacity(5));
         assertThat(course.capacity().value()).isEqualTo(5);
         assertThat(course.freeSeats()).isEqualTo(0);
     }
@@ -82,7 +86,7 @@ class CourseDomainTest {
     @Test
     void assertOwnedByRejectsNonOwner() {
         UUID ownerId = UUID.randomUUID();
-        Course course = Course.createDraft(ownerId, "Title", null, Money.usd(BigDecimal.TEN), new Capacity(5));
+        Course course = Course.createDraft(ownerId, "Title", null, Money.kzt(BigDecimal.TEN), new Capacity(5));
 
         course.assertOwnedBy(ownerId);
         assertThatThrownBy(() -> course.assertOwnedBy(UUID.randomUUID()))

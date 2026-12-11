@@ -83,7 +83,7 @@ class CourseControllerWebMvcTest {
     void searchPublishedCoursesIsPublic() throws Exception {
         CourseSummary summary = new CourseSummary(
                 UUID.randomUUID(), UUID.fromString(TEACHER_ID), "Spring Boot", "Desc",
-                new BigDecimal("49.99"), "USD", 30, 2, 28, CourseStatus.PUBLISHED, 3L, Instant.now()
+                new BigDecimal("49.99"), "KZT", 30, 2, 28, CourseStatus.PUBLISHED, 3L, Instant.now()
         );
         when(catalogService.searchPublishedCourses(any(), any(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of(summary), PageRequest.of(0, 20), 1));
@@ -97,7 +97,7 @@ class CourseControllerWebMvcTest {
 
     @Test
     void createCourseWithoutAuthReturns401() throws Exception {
-        CreateCourseRequest request = new CreateCourseRequest("Title", "Desc", new BigDecimal("10.00"), "USD", 10);
+        CreateCourseRequest request = new CreateCourseRequest("Title", "Desc", new BigDecimal("10.00"), "KZT", 10);
 
         mockMvc.perform(post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -108,7 +108,7 @@ class CourseControllerWebMvcTest {
     @Test
     @WithMockUser(username = TEACHER_ID, roles = "STUDENT")
     void createCourseAsStudentReturns403() throws Exception {
-        CreateCourseRequest request = new CreateCourseRequest("Title", "Desc", new BigDecimal("10.00"), "USD", 10);
+        CreateCourseRequest request = new CreateCourseRequest("Title", "Desc", new BigDecimal("10.00"), "KZT", 10);
 
         mockMvc.perform(post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -120,7 +120,7 @@ class CourseControllerWebMvcTest {
     @Test
     @WithMockUser(username = TEACHER_ID, roles = "ADMIN")
     void createCourseAsAdminReturns403() throws Exception {
-        CreateCourseRequest request = new CreateCourseRequest("Title", "Desc", new BigDecimal("10.00"), "USD", 10);
+        CreateCourseRequest request = new CreateCourseRequest("Title", "Desc", new BigDecimal("10.00"), "KZT", 10);
 
         mockMvc.perform(post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -133,12 +133,12 @@ class CourseControllerWebMvcTest {
     void createCourseAsTeacherReturns201WithLocation() throws Exception {
         Course course = Course.createDraft(
                 UUID.fromString(TEACHER_ID), "New Course", "Desc",
-                Money.usd(new BigDecimal("19.99")), new Capacity(15)
+                Money.kzt(new BigDecimal("19.99")), new Capacity(15)
         );
         when(catalogService.createCourse(eq(UUID.fromString(TEACHER_ID)), any(), any(), any(), any(), anyInt()))
                 .thenReturn(course);
 
-        CreateCourseRequest request = new CreateCourseRequest("New Course", "Desc", new BigDecimal("19.99"), "USD", 15);
+        CreateCourseRequest request = new CreateCourseRequest("New Course", "Desc", new BigDecimal("19.99"), "KZT", 15);
 
         mockMvc.perform(post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -151,7 +151,7 @@ class CourseControllerWebMvcTest {
     @Test
     @WithMockUser(username = TEACHER_ID, roles = "TEACHER")
     void createCourseWithInvalidBodyReturns400ProblemDetail() throws Exception {
-        CreateCourseRequest invalid = new CreateCourseRequest("", "Desc", new BigDecimal("-5.00"), "USD", 0);
+        CreateCourseRequest invalid = new CreateCourseRequest("", "Desc", new BigDecimal("-5.00"), "KZT", 0);
 
         mockMvc.perform(post("/api/v1/courses")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -185,7 +185,7 @@ class CourseControllerWebMvcTest {
                 any(), any(), any(), any(), anyInt()))
                 .thenThrow(new CatalogAccessDeniedException("Only owner"));
 
-        UpdateCourseRequest request = new UpdateCourseRequest("Edited", "Desc", new BigDecimal("20.00"), "USD", 10);
+        UpdateCourseRequest request = new UpdateCourseRequest("Edited", "Desc", new BigDecimal("20.00"), "KZT", 10);
 
         mockMvc.perform(put("/api/v1/courses/{id}", courseId)
                         .contentType(MediaType.APPLICATION_JSON)
