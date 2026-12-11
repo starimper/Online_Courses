@@ -23,7 +23,7 @@ public record UpdateCourseRequest(
         @NotNull @DecimalMin("0.00")
         BigDecimal price,
 
-        @Schema(example = "USD")
+        @Schema(example = "KZT")
         @Pattern(regexp = "^[A-Za-z]{3}$", message = "Currency must be a 3-letter ISO code")
         String currency,
 

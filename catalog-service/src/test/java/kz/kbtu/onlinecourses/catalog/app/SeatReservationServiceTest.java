@@ -54,7 +54,7 @@ class SeatReservationServiceTest {
                 teacherId,
                 "Spring Boot",
                 "Desc",
-                Money.usd(new BigDecimal("49.99")),
+                Money.kzt(new BigDecimal("49.99")),
                 new Capacity(10),
                 1,
                 CourseStatus.PUBLISHED,

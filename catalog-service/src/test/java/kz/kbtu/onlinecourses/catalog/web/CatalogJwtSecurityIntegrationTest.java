@@ -145,7 +145,7 @@ class CatalogJwtSecurityIntegrationTest {
                 SECRET, ISSUER, UUID.randomUUID(), List.of("STUDENT"),
                 Instant.now().plusSeconds(300), Instant.now());
         String courseBody = "{\"title\":\"Title\",\"description\":\"Description\","
-                + "\"price\":10.00,\"currency\":\"USD\",\"capacity\":10}";
+                + "\"price\":10.00,\"currency\":\"KZT\",\"capacity\":10}";
         String lessonBody = "{\"title\":\"Lesson\",\"content\":\"Lesson content\","
                 + "\"position\":1,\"durationMinutes\":30}";
 
@@ -218,7 +218,7 @@ class CatalogJwtSecurityIntegrationTest {
                                 Instant.now().plusSeconds(300), Instant.now()))
                         .contentType("application/json")
                         .content("{\"title\":\"Updated\",\"description\":\"Description\","
-                                + "\"price\":20.00,\"currency\":\"USD\",\"capacity\":10}"))
+                                + "\"price\":20.00,\"currency\":\"KZT\",\"capacity\":10}"))
                 .andExpect(status().isOk());
     }
 
@@ -234,7 +234,7 @@ class CatalogJwtSecurityIntegrationTest {
                                 Instant.now().plusSeconds(300), Instant.now()))
                         .contentType("application/json")
                         .content("{\"title\":\"Updated\",\"description\":\"Description\","
-                                + "\"price\":20.00,\"currency\":\"USD\",\"capacity\":10}"))
+                                + "\"price\":20.00,\"currency\":\"KZT\",\"capacity\":10}"))
                 .andExpect(status().isForbidden());
     }
 
@@ -304,13 +304,13 @@ class CatalogJwtSecurityIntegrationTest {
 
     private Course draftCourse(UUID courseId, UUID teacherId) {
         return new Course(courseId, teacherId, "Test Course", "Description",
-                Money.usd(new BigDecimal("10.00")), new Capacity(10), 0,
+                Money.kzt(new BigDecimal("10.00")), new Capacity(10), 0,
                 CourseStatus.DRAFT, Instant.now(), Instant.now());
     }
 
     private Course publishedCourse(UUID courseId, UUID teacherId) {
         return new Course(courseId, teacherId, "Test Course", "Description",
-                Money.usd(new BigDecimal("10.00")), new Capacity(10), 0,
+                Money.kzt(new BigDecimal("10.00")), new Capacity(10), 0,
                 CourseStatus.PUBLISHED, Instant.now(), Instant.now());
     }
 

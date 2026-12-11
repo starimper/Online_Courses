@@ -14,16 +14,19 @@ public record Money(BigDecimal amount, String currency) {
         amount = amount.setScale(2, RoundingMode.HALF_UP);
 
         if (currency == null || currency.isBlank()) {
-            currency = "USD";
+            currency = "KZT";
         } else {
             currency = currency.trim().toUpperCase(Locale.ROOT);
             if (currency.length() != 3) {
                 throw new CatalogValidationException("Currency must be a 3-letter ISO code");
             }
+            if (!currency.equals("KZT")) {
+                throw new CatalogValidationException("Course prices must use KZT");
+            }
         }
     }
 
-    public static Money usd(BigDecimal amount) {
-        return new Money(amount, "USD");
+    public static Money kzt(BigDecimal amount) {
+        return new Money(amount, "KZT");
     }
 }
