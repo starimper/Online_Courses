@@ -46,10 +46,12 @@ spring:
       ack-mode: record
 app:
   jwt:
+    secret: ${JWT_SECRET}
     issuer: online-courses-identity
   enrollment:
     expiry-scan-interval-ms: ${ENROLLMENT_EXPIRY_SCAN_INTERVAL_MS:60000}
     outbox-poll-interval-ms: ${ENROLLMENT_OUTBOX_POLL_INTERVAL_MS:1000}
+    pending-timeout: ${ENROLLMENT_PENDING_TIMEOUT:5m}
   kafka:
     catalog-topic: catalog.events
     payment-topic: payment.events
@@ -68,8 +70,14 @@ management:
           include: readinessState,db,kafka
 catalog:
   base-url: ${CATALOG_BASE_URL:http://catalog-service:8083}
+  connect-timeout: ${CATALOG_CONNECT_TIMEOUT:1s}
+  read-timeout: ${CATALOG_READ_TIMEOUT:2s}
+  cache-ttl: ${CATALOG_CACHE_TTL:10m}
+  breaker-open-wait: ${CATALOG_BREAKER_OPEN_WAIT:10s}
 
 logging:
   structured:
     format:
       console: logstash
+
+

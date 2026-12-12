@@ -12,6 +12,7 @@ public final class Enrollment {
     private final UUID courseId;
     private final String courseTitle;
     private final UUID teacherId;
+    private final Instant createdAt;
     private final BigDecimal price;
     private final String currency;
     private String paymentMethod;
@@ -22,12 +23,13 @@ public final class Enrollment {
 
     private Enrollment(UUID id, UUID studentId, UUID courseId, String courseTitle, UUID teacherId,
                        BigDecimal price, String currency, String paymentMethod, EnrollmentStatus status,
-                       CancellationReason cancellationReason, long version, List<EnrollmentHistoryEntry> history) {
+                       CancellationReason cancellationReason, Instant createdAt, long version, List<EnrollmentHistoryEntry> history) {
         this.id = id;
         this.studentId = studentId;
         this.courseId = courseId;
         this.courseTitle = courseTitle;
         this.teacherId = teacherId;
+        this.createdAt = createdAt;
         this.price = price;
         this.currency = currency;
         this.paymentMethod = paymentMethod;
@@ -40,17 +42,17 @@ public final class Enrollment {
     public static Enrollment request(UUID studentId, UUID courseId, String courseTitle, UUID teacherId,
                                      BigDecimal price, String currency, String paymentMethod, Instant now) {
         Enrollment enrollment = new Enrollment(UUID.randomUUID(), studentId, courseId, courseTitle, teacherId,
-                price, currency, paymentMethod, EnrollmentStatus.PENDING, null, 0, List.of());
+                price, currency, paymentMethod, EnrollmentStatus.PENDING, null, now, 0, List.of());
         enrollment.record(now, "REQUESTED");
         return enrollment;
     }
 
     public static Enrollment restore(UUID id, UUID studentId, UUID courseId, String courseTitle, UUID teacherId,
                                      BigDecimal price, String currency, String paymentMethod, EnrollmentStatus status,
-                                     CancellationReason cancellationReason, long version,
+                                     CancellationReason cancellationReason, Instant createdAt, long version,
                                      List<EnrollmentHistoryEntry> history) {
         return new Enrollment(id, studentId, courseId, courseTitle, teacherId, price, currency, paymentMethod,
-                status, cancellationReason, version, history);
+                status, cancellationReason, createdAt, version, history);
     }
 
     public boolean confirm(Instant now, String source) {
@@ -89,6 +91,7 @@ public final class Enrollment {
     public UUID courseId() { return courseId; }
     public String courseTitle() { return courseTitle; }
     public UUID teacherId() { return teacherId; }
+    public Instant createdAt() { return createdAt; }
     public BigDecimal price() { return price; }
     public String currency() { return currency; }
     public String paymentMethod() { return paymentMethod; }

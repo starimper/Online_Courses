@@ -1,6 +1,6 @@
-# Online Courses Platform — Developer Starter
+# Online Courses Platform
 
-This folder is the planning and integration baseline for the INFT3132 endterm group project. It records the agreed system shape, ownership, API/event boundaries, implementation order, and the most useful lessons from the prior SIS project.
+This repository contains the implementation of the INFT3132 endterm online-courses platform.
 
 The supplied brief requires owners to understand their service and describes the course's academic-integrity and reuse rules. This starter provides shared scaffolding; service owners should review and adapt it as a team.
 
@@ -23,7 +23,7 @@ The repository includes Identity JWT issuance, Gateway JWT validation, and share
 
 Spring Boot and Cloud versions are pinned in the parent POM. The Gateway uses the WebFlux starter; do not add servlet MVC dependencies to that module.
 
-## Proposed repository layout
+## Repository layout
 
 ```text
 project-root/
@@ -84,3 +84,4 @@ When Compose starts `identity-service` with the `docker` profile, it creates the
 | STUDENT | `demo-student-2` | `DEMO_STUDENT_TWO_PASSWORD` |
 
 Passwords are not stored in the repository's user migration; the seeder hashes the local values with BCrypt and does not reset existing accounts on restart.
+

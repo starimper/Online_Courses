@@ -1,6 +1,6 @@
 # ADR-003: Platform libraries and version alignment
 
-- Status: Proposed for team confirmation
+- Status: Accepted
 - Owner: C (Platform lead), with service owners
 
 ## Decision
