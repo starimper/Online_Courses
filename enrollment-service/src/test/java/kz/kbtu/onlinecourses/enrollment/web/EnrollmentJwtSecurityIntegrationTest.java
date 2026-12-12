@@ -57,7 +57,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         StarterSecurityConfiguration.class
 })
 @TestPropertySource(properties = {
-        "app.jwt.secret=012345678901234567890123456789012345678901234567",
+        "JWT_SECRET=012345678901234567890123456789012345678901234567",
         "app.jwt.issuer=online-courses-identity"
 })
 class EnrollmentJwtSecurityIntegrationTest {
