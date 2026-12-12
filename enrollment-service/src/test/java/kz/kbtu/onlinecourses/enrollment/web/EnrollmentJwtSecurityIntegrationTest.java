@@ -16,9 +16,14 @@ import kz.kbtu.onlinecourses.enrollment.app.ProcessedEventStore;
 import kz.kbtu.onlinecourses.enrollment.domain.Enrollment;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.boot.test.context.TestConfiguration;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -44,7 +49,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({
         EnrollmentSecurityConfiguration.class,
         EnrollmentExceptionHandler.class,
-        EnrollmentApplicationService.class
+        EnrollmentApplicationService.class,
+        TestMetrics.class
 })
 @ImportAutoConfiguration({
         SharedJwtSecurityAutoConfiguration.class,
@@ -55,6 +61,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.jwt.issuer=online-courses-identity"
 })
 class EnrollmentJwtSecurityIntegrationTest {
+
+    @TestConfiguration
+    static class TestMetrics {
+        @Bean
+        @Primary
+        MeterRegistry meterRegistry() {
+            return new SimpleMeterRegistry();
+        }
+    }
 
     private static final String SECRET = "012345678901234567890123456789012345678901234567";
     private static final String ISSUER = "online-courses-identity";
