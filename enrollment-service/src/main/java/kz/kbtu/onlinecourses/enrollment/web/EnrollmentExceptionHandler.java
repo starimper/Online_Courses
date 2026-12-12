@@ -65,7 +65,6 @@ public class EnrollmentExceptionHandler {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(status, detail);
         p.setTitle(title);
         p.setType(URI.create("about:blank"));
-        p.setProperty("errorCode", title.toUpperCase().replace(' ', '_'));
         return p;
     }
 }

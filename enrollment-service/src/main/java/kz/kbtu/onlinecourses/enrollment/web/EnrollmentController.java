@@ -34,7 +34,7 @@ import static kz.kbtu.onlinecourses.enrollment.web.EnrollmentResponses.*;
 @Validated
 @RequestMapping("/api/v1/enrollments")
 public class EnrollmentController {
-    private static final Set<String> SORT_FIELDS = Set.of("id", "status", "price", "courseTitle", "courseId");
+    private static final Set<String> SORT_FIELDS = Set.of("id", "createdAt", "status", "price", "courseTitle", "courseId");
     private final EnrollmentApplicationService service;
     private final LearningApplicationService learning;
 
@@ -75,7 +75,7 @@ public class EnrollmentController {
     @PreAuthorize("hasRole('STUDENT')")
     public PageView<EnrollmentView> mine(Authentication authentication, @RequestParam(defaultValue = "0") @Min(0) int page,
                                          @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
-                                         @RequestParam(defaultValue = "id,desc") String sort) {
+                                         @RequestParam(defaultValue = "createdAt,desc") String sort) {
         Page<Enrollment> result = service.mine(Actor.from(authentication), pageable(page, size, sort));
         return pageView(result);
     }
@@ -90,7 +90,7 @@ public class EnrollmentController {
             @RequestParam(required = false) Instant to,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
-            @RequestParam(defaultValue = "id,desc") String sort) {
+            @RequestParam(defaultValue = "createdAt,desc") String sort) {
         Page<Enrollment> result = service.search(Actor.from(authentication), courseId, studentId, status, from, to,
                 pageable(page, size, sort));
         return pageView(result);

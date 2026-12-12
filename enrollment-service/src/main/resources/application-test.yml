@@ -5,4 +5,7 @@ spring:
 JWT_SECRET: test-jwt-secret-at-least-32-bytes-long
 app:
   jwt:
+    secret: ${JWT_SECRET}
     issuer: online-courses-identity
+
+

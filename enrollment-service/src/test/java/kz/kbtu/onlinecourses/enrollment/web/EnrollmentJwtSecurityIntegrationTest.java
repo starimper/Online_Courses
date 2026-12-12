@@ -11,6 +11,7 @@ import kz.kbtu.onlinecourses.enrollment.app.CatalogCoursePort;
 import kz.kbtu.onlinecourses.enrollment.app.CatalogCourseSnapshot;
 import kz.kbtu.onlinecourses.enrollment.app.EnrollmentStore;
 import kz.kbtu.onlinecourses.enrollment.app.EnrollmentApplicationService;
+import kz.kbtu.onlinecourses.enrollment.app.LearningApplicationService;
 import kz.kbtu.onlinecourses.enrollment.app.ProcessedEventStore;
 import kz.kbtu.onlinecourses.enrollment.domain.Enrollment;
 import org.junit.jupiter.api.Test;
@@ -50,7 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         StarterSecurityConfiguration.class
 })
 @TestPropertySource(properties = {
-        "JWT_SECRET=012345678901234567890123456789012345678901234567",
+        "app.jwt.secret=012345678901234567890123456789012345678901234567",
         "app.jwt.issuer=online-courses-identity"
 })
 class EnrollmentJwtSecurityIntegrationTest {
@@ -69,6 +70,9 @@ class EnrollmentJwtSecurityIntegrationTest {
 
     @MockitoBean
     private ProcessedEventStore processedEvents;
+
+    @MockitoBean
+    private LearningApplicationService learning;
 
     @Test
     void studentJwtCanCreateEnrollment() throws Exception {
@@ -237,3 +241,4 @@ class EnrollmentJwtSecurityIntegrationTest {
         return "Bearer " + jwt.serialize();
     }
 }
+

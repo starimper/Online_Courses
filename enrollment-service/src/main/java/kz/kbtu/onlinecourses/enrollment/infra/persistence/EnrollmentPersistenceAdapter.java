@@ -32,6 +32,7 @@ public class EnrollmentPersistenceAdapter implements EnrollmentStore {
         entity.setCourseId(enrollment.courseId());
         entity.setCourseTitle(enrollment.courseTitle());
         entity.setTeacherId(enrollment.teacherId());
+        entity.setCreatedAt(enrollment.createdAt());
         entity.setPrice(enrollment.price());
         entity.setCurrency(enrollment.currency());
         entity.setPaymentMethod(enrollment.paymentMethod());
@@ -97,6 +98,6 @@ public class EnrollmentPersistenceAdapter implements EnrollmentStore {
                 .toList() : List.of();
         return Enrollment.restore(entity.getId(), entity.getStudentId(), entity.getCourseId(), entity.getCourseTitle(),
                 entity.getTeacherId(), entity.getPrice(), entity.getCurrency(), entity.getPaymentMethod(), entity.getStatus(),
-                entity.getCancellationReason(), entity.getVersion() == null ? 0 : entity.getVersion(), events);
+                entity.getCancellationReason(), entity.getCreatedAt(), entity.getVersion() == null ? 0 : entity.getVersion(), events);
     }
 }
