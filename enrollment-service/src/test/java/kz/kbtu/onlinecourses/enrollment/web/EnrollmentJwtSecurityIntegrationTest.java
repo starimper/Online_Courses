@@ -50,7 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         EnrollmentSecurityConfiguration.class,
         EnrollmentExceptionHandler.class,
         EnrollmentApplicationService.class,
-        TestMetrics.class
+        EnrollmentJwtSecurityIntegrationTest.TestMetrics.class
 })
 @ImportAutoConfiguration({
         SharedJwtSecurityAutoConfiguration.class,
