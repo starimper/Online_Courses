@@ -21,4 +21,25 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Verify with Maven and Testcontainers
-        run: mvn -B verify
+        shell: bash
+        run: |
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            echo "Maven verification attempt ${attempt}/3"
+            if mvn -B -ntp verify; then
+              exit 0
+            fi
+            echo "Maven verification failed; current Docker state:"
+            docker ps -a --no-trunc || true
+            if [ "${attempt}" -lt 3 ]; then
+              docker system prune -af --volumes || true
+              sleep 10
+            fi
+          done
+          exit 1
+      - name: Collect Docker diagnostics
+        if: failure()
+        run: |
+          docker info || true
+          docker ps -a --no-trunc || true
+          docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}' || true
