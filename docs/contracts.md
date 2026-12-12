@@ -26,6 +26,11 @@ Domain rules include unique username/email, password length ≥8 before BCrypt, 
 | `POST /enrollments/{id}/complete` | Course teacher or ADMIN | 204; only CONFIRMED |
 | `GET /enrollments` | Course teacher (own courses), ADMIN | Paged/filtered by status, course/student, date range |
 | `GET /enrollments/{id}/history` | Owner, ADMIN | Status history |
+| POST /enrollments/{id}/pay | Owner STUDENT | Confirm deferred payment |
+| GET /enrollments/{id}/progress | Owner STUDENT | Lesson completion state |
+| POST /enrollments/{id}/progress/{lessonId}/complete | Owner STUDENT | Complete a lesson |
+| POST /enrollments/{id}/certificate | Owner STUDENT | Issue certificate after all lessons |
+| GET /enrollments/certificates | STUDENT | List certificates |
 
 Enrollment makes `GET /api/v1/courses/{id}` on Catalog before creating the PENDING row. It snapshots course title, price, and teacher id. One active enrollment per student/course; legal transitions only; history records every transition; `@Version` on the aggregate. Owners cancel their own records; ADMIN uses refund flow instead of directly cancelling.
 
@@ -98,3 +103,5 @@ Topics and DLTs: `enrollment.events` / `.DLT`, `catalog.events` / `.DLT`, `payme
 - Page fields and sort parameter allowlist, maximum page size 100.
 - OpenAPI per service; gateway hosts one aggregated Swagger UI at `/swagger-ui.html`; service docs use gateway server URL and bearer scheme.
 - The one internal Catalog query is public, carries `X-Correlation-Id`, has 1-second connect and 2-second read timeout, and a Resilience4j breaker (10-call window, minimum 5, 50% failure threshold, 10-second open wait, 2 half-open calls). Timeouts, connection errors, and 5xx count as failures; 404/409 do not. Fallback returns last successful course answer for 10 minutes, excluding seat count; no cache → 503. Catalog revalidates when reserving.
+
+

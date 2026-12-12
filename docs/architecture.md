@@ -45,11 +45,12 @@ Services reference other service records by UUID only. No cross-database foreign
 
 | Component | Compose port | Database | Host-published? |
 |---|---:|---|---|
-| Gateway | 8080 | none | Yes, only service port |
+| Gateway | 8080 | none | Yes |
 | Identity | 8081 | `identity_db` | No |
 | Enrollment | 8082 | `enrollment_db` | No |
 | Catalog | 8083 | `catalog_db` | No |
 | Payment | 8084 | `payment_db` | No |
+| Frontend (optional) | 3000 | none | Yes, browser demo only |
 
 PostgreSQL, Kafka, and Prometheus are internal Compose services. Prometheus scrapes each service directly on the Compose network. Service-to-service addresses use Compose names.
 
@@ -71,6 +72,8 @@ PostgreSQL, Kafka, and Prometheus are internal Compose services. Prometheus scra
 ## Service minimums
 
 Each of the four business services needs at least two JPA entities with a one-to-many relation, at least six endpoints, a paged/filtered search endpoint, a validated write endpoint, and a domain rule covered by unit tests. The Gateway is not a business service and does not count toward this minimum.
+
+
 
 
 
