@@ -5,6 +5,11 @@ import kz.kbtu.onlinecourses.enrollment.domain.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,19 +22,33 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
+@EnableConfigurationProperties(EnrollmentTimingProperties.class)
 public class EnrollmentApplicationService {
     private static final Logger log = LoggerFactory.getLogger(EnrollmentApplicationService.class);
     private final EnrollmentStore store;
     private final CatalogCoursePort catalog;
     private final ApplicationEventPublisher events;
     private final ProcessedEventStore processedEvents;
+    private final Counter createdCounter;
+    private final MeterRegistry meters;
+    private final EnrollmentTimingProperties timing;
 
     public EnrollmentApplicationService(EnrollmentStore store, CatalogCoursePort catalog, ApplicationEventPublisher events,
                                         ProcessedEventStore processedEvents) {
+        this(store, catalog, events, processedEvents, new SimpleMeterRegistry(), new EnrollmentTimingProperties(Duration.ofMinutes(5)));
+    }
+
+    @Autowired
+    public EnrollmentApplicationService(EnrollmentStore store, CatalogCoursePort catalog, ApplicationEventPublisher events,
+                                        ProcessedEventStore processedEvents, MeterRegistry meters,
+                                        EnrollmentTimingProperties timing) {
         this.store = store;
         this.catalog = catalog;
         this.events = events;
         this.processedEvents = processedEvents;
+        this.meters = meters;
+        this.timing = timing;
+        this.createdCounter = Counter.builder("enrollments_created_total").description("Created enrollments").register(meters);
     }
 
     @Transactional
@@ -40,6 +59,7 @@ public class EnrollmentApplicationService {
         Enrollment enrollment = Enrollment.request(actor.id(), course.id(), course.title(), course.teacherId(),
                 course.price(), course.currency(), paymentMethod, now);
         Enrollment saved = store.save(enrollment);
+        createdCounter.increment();
         if (!"pm_pending".equals(paymentMethod)) emitEnrollmentRequested(saved, now);
         return saved;
     }
@@ -53,6 +73,7 @@ public class EnrollmentApplicationService {
             throw new EnrollmentErrors.Conflict("Only a pending enrollment can be paid");
         }
         Enrollment saved = store.save(enrollment);
+        cancelledCounter(CancellationReason.STUDENT_CANCELLED);
         emitEnrollmentRequested(saved, Instant.now());
         return saved;
     }
@@ -142,13 +163,13 @@ public class EnrollmentApplicationService {
         markProcessed(event);
     }
 
-    @Transactional
     public int expireStalePending() {
-        Instant cutoff = Instant.now().minus(Duration.ofMinutes(5));
+        Instant cutoff = Instant.now().minus(timing.pendingTimeout());
         int expired = 0;
         for (Enrollment enrollment : store.findStalePending(cutoff)) {
             if (!enrollment.cancel(CancellationReason.EXPIRED_PENDING, Instant.now(), "PENDING_TIMEOUT")) continue;
             Enrollment saved = store.save(enrollment);
+            cancelledCounter(CancellationReason.EXPIRED_PENDING);
             Instant occurredAt = saved.history().getLast().occurredAt();
             emit(EventTypes.ENROLLMENT_CANCELLED, saved, UUID.randomUUID(), occurredAt,
                     new EnrollmentCancelledPayload(saved.studentId(), saved.courseId(), CancellationReason.EXPIRED_PENDING.name()));
@@ -159,6 +180,11 @@ public class EnrollmentApplicationService {
 
     private void markProcessed(EventEnvelope<?> event) {
         processedEvents.record(event.eventId(), event.type());
+    }
+
+    private void cancelledCounter(CancellationReason reason) {
+        Counter.builder("enrollments_cancelled_total").description("Cancelled enrollments")
+                .tag("reason", reason.name()).register(meters).increment();
     }
 
     private Enrollment required(UUID id) { return store.findById(id).orElseThrow(EnrollmentErrors.NotFound::new); }

@@ -3,6 +3,8 @@ package kz.kbtu.onlinecourses.enrollment.infra.kafka;
 import kz.kbtu.onlinecourses.common.events.EventTopics;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.TopicPartition;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
@@ -27,10 +29,14 @@ public class EnrollmentKafkaConfiguration {
     }
 
     @Bean
-    DefaultErrorHandler enrollmentKafkaErrorHandler(KafkaTemplate<String, String> kafka) {
+    DefaultErrorHandler enrollmentKafkaErrorHandler(KafkaTemplate<String, String> kafka, MeterRegistry meters) {
+        Counter dltCounter = Counter.builder("dlt_messages_total").description("Messages sent to Kafka DLT")
+                .tag("service", "enrollment").register(meters);
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(kafka,
-                (record, exception) -> new TopicPartition(record.topic() + EventTopics.DEAD_LETTER_SUFFIX,
-                        record.partition()));
+                (record, exception) -> {
+                    dltCounter.increment();
+                    return new TopicPartition(record.topic() + EventTopics.DEAD_LETTER_SUFFIX, record.partition());
+                });
         DefaultErrorHandler handler = new DefaultErrorHandler(recoverer, new FixedBackOff(1_000L, 2L));
         handler.addNotRetryableExceptions(MalformedEnrollmentEventException.class);
         return handler;
