@@ -5,7 +5,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import kz.kbtu.onlinecourses.enrollment.app.CatalogCourseSnapshot;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
-import io.github.resilience4j.micrometer.tagged.CircuitBreakerMetrics;
+import io.github.resilience4j.micrometer.tagged.TaggedCircuitBreakerMetrics;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -43,7 +43,7 @@ public class CatalogClientConfiguration {
                 .build();
         CircuitBreakerRegistry registry = CircuitBreakerRegistry.of(config);
         registry.circuitBreaker("catalogCourse");
-        CircuitBreakerMetrics.ofCircuitBreakerRegistry(registry).bindTo(meters);
+        TaggedCircuitBreakerMetrics.ofCircuitBreakerRegistry(registry).bindTo(meters);
         return registry;
     }
 }

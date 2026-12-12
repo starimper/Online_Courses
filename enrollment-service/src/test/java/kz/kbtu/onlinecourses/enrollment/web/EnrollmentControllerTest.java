@@ -2,6 +2,7 @@ package kz.kbtu.onlinecourses.enrollment.web;
 
 import kz.kbtu.onlinecourses.enrollment.app.Actor;
 import kz.kbtu.onlinecourses.enrollment.app.EnrollmentApplicationService;
+import kz.kbtu.onlinecourses.enrollment.app.LearningApplicationService;
 import kz.kbtu.onlinecourses.enrollment.domain.Enrollment;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class EnrollmentControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean EnrollmentApplicationService service;
+    @MockitoBean LearningApplicationService learning;
 
     @Test
     void studentCanCreateEnrollmentAndGetsLocationHeader() throws Exception {
